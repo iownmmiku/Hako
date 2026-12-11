@@ -1,0 +1,14 @@
+# 统一用 LF，避免 Windows 上 checkout 时把脚本和资源改成 CRLF。
+* text=auto eol=lf
+# Windows 批处理必须用 CRLF。
+*.cmd text eol=crlf
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.ttf binary
+*.otf binary
+*.jar binary
+*.ico binary
+*.apk binary
+*.jks binary

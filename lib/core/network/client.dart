@@ -1,0 +1,381 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:cookie_jar/cookie_jar.dart';
+import 'package:dio/dio.dart';
+import 'package:dio/io.dart';
+import 'package:dio_cookie_manager/dio_cookie_manager.dart';
+
+import '../database/daos/source_kv_dao.dart';
+import '../log/logger.dart';
+import '../storage/settings.dart' as model;
+import '../storage/settings_store.dart';
+import 'cookies.dart';
+import 'proxy.dart';
+import 'rate_limiter.dart';
+
+/// 一次 HTTP 请求的摘要，源调试台用它展示请求记录。
+class RequestRecord {
+  const RequestRecord({
+    required this.time,
+    required this.sourceId,
+    required this.method,
+    required this.url,
+    required this.duration,
+    this.statusCode,
+    this.error,
+    this.responseBytes,
+  });
+
+  final DateTime time;
+  final String sourceId;
+
+  /// 大写的 HTTP 方法名。
+  final String method;
+  final String url;
+  final Duration duration;
+  final int? statusCode;
+  final String? error;
+  final int? responseBytes;
+
+  bool get ok => statusCode != null && statusCode! >= 200 && statusCode! < 400;
+}
+
+/// 请求记录的总线：保留最近若干条，并向监听者（调试台）广播。
+class RequestLog {
+  RequestLog({this.maxRecords = 500});
+
+  final int maxRecords;
+  final List<RequestRecord> _records = <RequestRecord>[];
+  final StreamController<RequestRecord> _controller =
+      StreamController<RequestRecord>.broadcast();
+
+  List<RequestRecord> get records => List.unmodifiable(_records);
+
+  Stream<RequestRecord> get onRequest => _controller.stream;
+
+  void add(RequestRecord record) {
+    _records.add(record);
+    if (_records.length > maxRecords) {
+      _records.removeRange(0, _records.length - maxRecords);
+    }
+    if (!_controller.isClosed) _controller.add(record);
+  }
+
+  void clear() => _records.clear();
+}
+
+/// 网络错误的分类，界面据此给出有针对性的提示。
+enum NetworkErrorKind {
+  timeout,
+  connection,
+  proxy,
+  cancelled,
+  http,
+  tls,
+  unknown,
+}
+
+class NetworkException implements Exception {
+  const NetworkException(this.kind, this.message, {this.statusCode, this.url});
+
+  final NetworkErrorKind kind;
+  final String message;
+  final int? statusCode;
+  final String? url;
+
+  @override
+  String toString() => 'NetworkException(${kind.name}, $message'
+      '${statusCode != null ? ', http $statusCode' : ''})';
+}
+
+/// 给用户看的错误文案。
+String describeNetworkError(NetworkException error) => switch (error.kind) {
+  NetworkErrorKind.timeout => '连接超时，请检查网络或代理设置',
+  NetworkErrorKind.connection => '无法连接服务器，可能需要代理才能访问',
+  NetworkErrorKind.proxy => '代理连接失败，请检查代理设置',
+  NetworkErrorKind.cancelled => '请求已取消',
+  NetworkErrorKind.tls => '安全连接失败（证书校验未通过）',
+  NetworkErrorKind.http => '服务器返回了 ${error.statusCode}',
+  NetworkErrorKind.unknown => error.message,
+};
+
+NetworkException mapDioError(Object error, {String? url}) {
+  if (error is! DioException) {
+    return NetworkException(
+      NetworkErrorKind.unknown,
+      error.toString(),
+      url: url,
+    );
+  }
+  final message = error.message ?? '';
+  final isProxy = message.toLowerCase().contains('proxy');
+  final kind = switch (error.type) {
+    DioExceptionType.connectionTimeout ||
+    DioExceptionType.sendTimeout ||
+    DioExceptionType.receiveTimeout => NetworkErrorKind.timeout,
+    DioExceptionType.connectionError => isProxy
+        ? NetworkErrorKind.proxy
+        : NetworkErrorKind.connection,
+    DioExceptionType.badCertificate => NetworkErrorKind.tls,
+    DioExceptionType.cancel => NetworkErrorKind.cancelled,
+    DioExceptionType.badResponse => NetworkErrorKind.http,
+    _ => NetworkErrorKind.unknown,
+  };
+  return NetworkException(
+    kind,
+    message.isEmpty ? error.type.name : message,
+    statusCode: error.response?.statusCode,
+    url: url ?? error.requestOptions.uri.toString(),
+  );
+}
+
+/// 全应用共用的 HTTP 客户端工厂。
+///
+/// 每个内容源拿到的是独立的 Dio：自己的 Cookie 罐、限速器、UA。
+/// 代理和超时取自全局设置，设置变化后已有的客户端会在下次获取时重建。
+class AppHttpClient {
+  AppHttpClient({
+    required SettingsStore settings,
+    required this.kv,
+    required this.log,
+    required this.requestLog,
+    RateLimiterRegistry? limiters,
+    ProxyResolver? proxyResolver,
+  }) : _settings = settings,
+       _limiters = limiters ?? RateLimiterRegistry(),
+       _proxyResolver = proxyResolver ?? ProxyResolver() {
+    settings.addListener(_invalidate);
+  }
+
+  final SettingsStore _settings;
+
+  /// 源私有存储，Cookie 罐的持久化走这里。
+  final SourceKvDao kv;
+  final Logger log;
+  final RateLimiterRegistry _limiters;
+  final ProxyResolver _proxyResolver;
+
+  /// 全部请求的记录总线。
+  final RequestLog requestLog;
+
+  final Map<String, Dio> _clients = <String, Dio>{};
+  final Map<String, Future<Dio>> _pending = <String, Future<Dio>>{};
+
+  /// 默认的浏览器 UA。不少站点会对非浏览器 UA 做限制。
+  static const String defaultUserAgent =
+      'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 '
+      '(KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36';
+
+  /// 取得某个源的客户端。[requestsPerSecond] 是该源的限速，
+  /// 不传表示不限速（仅保留一个很小的间隔防止瞬间打满）。
+  Future<Dio> clientFor(
+    String sourceId, {
+    double? requestsPerSecond,
+    String? userAgent,
+  }) {
+    final settings = _settings.value;
+    final ua = userAgent ?? defaultUserAgent;
+    final cacheKey =
+        '$sourceId\u0000$ua\u0000${settings.requestTimeoutSeconds}'
+        '\u0000${settings.proxyMode.name}\u0000${settings.proxyHost}'
+        '\u0000${settings.proxyPort}';
+    final existing = _clients[cacheKey];
+    if (existing != null) return Future<Dio>.value(existing);
+    // 并发请求同一个源时只创建一次。
+    return _pending.putIfAbsent(cacheKey, () async {
+      try {
+        final dio = await _create(sourceId, ua, requestsPerSecond);
+        _clients[cacheKey] = dio;
+        return dio;
+      } finally {
+        _pending.remove(cacheKey);
+      }
+    });
+  }
+
+  Future<Dio> _create(
+    String sourceId,
+    String userAgent,
+    double? requestsPerSecond,
+  ) async {
+    final settings = _settings.value;
+    final proxyMode = switch (settings.proxyMode) {
+      model.ProxyModeSetting.direct => ProxyMode.direct,
+      model.ProxyModeSetting.system => ProxyMode.system,
+      model.ProxyModeSetting.manual => ProxyMode.manual,
+    };
+    final proxyLine = await _proxyResolver.resolve(
+      config: ProxyConfig(
+        mode: proxyMode,
+        host: settings.proxyHost,
+        port: settings.proxyPort,
+      ),
+    );
+    final timeout = Duration(seconds: settings.requestTimeoutSeconds);
+    final dio = Dio(
+      BaseOptions(
+        connectTimeout: timeout,
+        sendTimeout: timeout,
+        receiveTimeout: timeout,
+        headers: <String, String>{HttpHeaders.userAgentHeader: userAgent},
+      ),
+    );
+    dio.httpClientAdapter = IOHttpClientAdapter(
+      createHttpClient: () {
+        final client = HttpClient();
+        if (proxyLine != null) {
+          client.findProxy = (Uri uri) => proxyLine;
+        }
+        return client;
+      },
+    );
+    dio.interceptors.add(_RecordingInterceptor(sourceId, requestLog, log));
+    dio.interceptors.add(
+      CookieManager(
+        PersistCookieJar(
+          storage: SourceCookieStorage(kv, sourceId),
+          persistSession: true,
+        ),
+      ),
+    );
+    dio.interceptors.add(
+      _RateLimitInterceptor(
+        _limiters.forSource(
+          sourceId,
+          requestsPerSecond: requestsPerSecond,
+        ),
+      ),
+    );
+    return dio;
+  }
+
+  /// 清空该源的全部 Cookie（退出登录时用）。
+  Future<void> clearCookies(String sourceId) async {
+    await SourceCookieStorage(kv, sourceId).deleteAll(const <String>[]);
+    _clients.removeWhere((key, _) => key.startsWith('$sourceId\u0000'));
+  }
+
+  /// 设置变化后丢弃缓存的客户端。
+  void _invalidate() => _clients.clear();
+
+  void dispose() {
+    _settings.removeListener(_invalidate);
+    for (final dio in _clients.values) {
+      dio.close(force: true);
+    }
+    _clients.clear();
+  }
+}
+
+class _RecordingInterceptor extends Interceptor {
+  _RecordingInterceptor(this.sourceId, this.log, this.logger);
+
+  final String sourceId;
+  final RequestLog log;
+  final Logger logger;
+
+  static const String _startTimeKey = 'mf.startTime';
+
+  @override
+  void onRequest(
+    RequestOptions options,
+    RequestInterceptorHandler handler,
+  ) {
+    options.extra[_startTimeKey] = DateTime.now();
+    handler.next(options);
+  }
+
+  @override
+  void onResponse(
+    Response<dynamic> response,
+    ResponseInterceptorHandler handler,
+  ) {
+    _record(
+      options: response.requestOptions,
+      statusCode: response.statusCode,
+      bytes: _responseSize(response.data),
+    );
+    handler.next(response);
+  }
+
+  @override
+  void onError(DioException err, ErrorInterceptorHandler handler) {
+    _record(
+      options: err.requestOptions,
+      statusCode: err.response?.statusCode,
+      bytes: _responseSize(err.response?.data),
+      error: describeNetworkError(mapDioError(err)),
+    );
+    handler.next(err);
+  }
+
+  void _record({
+    required RequestOptions options,
+    int? statusCode,
+    int? bytes,
+    String? error,
+  }) {
+    final now = DateTime.now();
+    final startTime = options.extra[_startTimeKey] as DateTime?;
+    final duration = startTime == null
+        ? Duration.zero
+        : now.difference(startTime);
+    final url = options.uri.toString();
+    final method = options.method.toUpperCase();
+    log.add(
+      RequestRecord(
+        time: now,
+        sourceId: sourceId,
+        method: method,
+        url: url,
+        duration: duration,
+        statusCode: statusCode,
+        error: error,
+        responseBytes: bytes,
+      ),
+    );
+    final outcome = error ?? '${statusCode ?? '?'} ${_humanBytes(bytes)}'.trim();
+    logger.log(
+      error == null ? LogLevel.debug : LogLevel.warning,
+      'http',
+      '$method ${_shortUrl(url)} → $outcome (${duration.inMilliseconds}ms)',
+    );
+  }
+
+  static int? _responseSize(Object? data) => switch (data) {
+    Uint8List bytes => bytes.length,
+    List<int> list => list.length,
+    String text => utf8.encode(text).length,
+    Map() || List() => utf8.encode(jsonEncode(data)).length,
+    _ => null,
+  };
+
+  static String _shortUrl(String url) =>
+      url.length > 160 ? '${url.substring(0, 157)}...' : url;
+
+  static String _humanBytes(int? bytes) {
+    if (bytes == null) return '';
+    if (bytes < 1024) return '$bytes B';
+    if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
+    return '${(bytes / 1024 / 1024).toStringAsFixed(1)} MB';
+  }
+}
+
+/// 在请求真正发出前排队等待限速名额。放在拦截器链最后，紧贴网络层。
+class _RateLimitInterceptor extends Interceptor {
+  _RateLimitInterceptor(this.limiter);
+
+  final RateLimiter limiter;
+
+  @override
+  Future<void> onRequest(
+    RequestOptions options,
+    RequestInterceptorHandler handler,
+  ) async {
+    await limiter.acquire();
+    handler.next(options);
+  }
+}

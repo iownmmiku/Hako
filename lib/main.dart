@@ -1,20 +1,20 @@
-import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
-void main() {
-  runApp(const MainApp());
-}
+import 'app/app.dart';
+import 'app/providers.dart';
 
-class MainApp extends StatelessWidget {
-  const MainApp({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return const MaterialApp(
-      home: Scaffold(
-        body: Center(
-          child: Text('Hello World!'),
-        ),
-      ),
-    );
-  }
+Future<void> main() async {
+  final core = await bootstrap();
+  runApp(
+    ProviderScope(
+      overrides: [
+        appPathsProvider.overrideWithValue(core.paths),
+        loggerProvider.overrideWithValue(core.logger),
+        settingsStoreProvider.overrideWithValue(core.settings),
+        appDbProvider.overrideWithValue(core.db),
+      ],
+      child: const MangaFlowApp(),
+    ),
+  );
 }
