@@ -23,6 +23,7 @@ part 'app_db.g.dart';
     SourceKv,
     ComicDetailsCache,
     UpdateEntries,
+    SearchHistory,
   ],
   daos: <Type>[SourceKvDao],
 )
@@ -43,18 +44,21 @@ class AppDb extends _$AppDb {
   factory AppDb.inMemory() => AppDb(NativeDatabase.memory());
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (Migrator m) => m.createAll(),
     onUpgrade: (Migrator m, int from, int to) async {
-      // 首个正式版本发布之前表结构还会调整，升级时直接重建。
-      // TODO(p8): v0.1.0 发布后改成真正的增量迁移，不再清数据。
-      for (final table in allTables) {
-        await m.deleteTable(table.actualTableName);
+      if (from < 2) {
+        // 版本 1 只出现在 v0.1.0 之前的开发包里，那时还没有书架数据，直接重建。
+        for (final table in allTables) {
+          await m.deleteTable(table.actualTableName);
+        }
+        await m.createAll();
+        return;
       }
-      await m.createAll();
+      // v0.1.0（版本 2）起的结构变化都在这里按版本逐步迁移，不能再清数据。
     },
   );
 }

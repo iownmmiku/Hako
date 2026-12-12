@@ -119,6 +119,21 @@ class $LibraryComicsTable extends LibraryComics
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _favoriteMeta = const VerificationMeta(
+    'favorite',
+  );
+  @override
+  late final GeneratedColumn<bool> favorite = GeneratedColumn<bool>(
+    'favorite',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("favorite" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   static const VerificationMeta _dateAddedMeta = const VerificationMeta(
     'dateAdded',
   );
@@ -129,6 +144,48 @@ class $LibraryComicsTable extends LibraryComics
     false,
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
+  );
+  static const VerificationMeta _urlMeta = const VerificationMeta('url');
+  @override
+  late final GeneratedColumn<String> url = GeneratedColumn<String>(
+    'url',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _languageMeta = const VerificationMeta(
+    'language',
+  );
+  @override
+  late final GeneratedColumn<String> language = GeneratedColumn<String>(
+    'language',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _readingModeMeta = const VerificationMeta(
+    'readingMode',
+  );
+  @override
+  late final GeneratedColumn<String> readingMode = GeneratedColumn<String>(
+    'reading_mode',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _orientationMeta = const VerificationMeta(
+    'orientation',
+  );
+  @override
+  late final GeneratedColumn<String> orientation = GeneratedColumn<String>(
+    'orientation',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
   );
   static const VerificationMeta _lastReadAtMeta = const VerificationMeta(
     'lastReadAt',
@@ -183,6 +240,18 @@ class $LibraryComicsTable extends LibraryComics
   late final GeneratedColumn<DateTime> lastUpdatedAt =
       GeneratedColumn<DateTime>(
         'last_updated_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _latestChapterAtMeta = const VerificationMeta(
+    'latestChapterAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> latestChapterAt =
+      GeneratedColumn<DateTime>(
+        'latest_chapter_at',
         aliasedName,
         true,
         type: DriftSqlType.dateTime,
@@ -249,12 +318,18 @@ class $LibraryComicsTable extends LibraryComics
     tags,
     extra,
     isNsfw,
+    favorite,
     dateAdded,
+    url,
+    language,
+    readingMode,
+    orientation,
     lastReadAt,
     lastReadChapterId,
     lastReadChapterName,
     lastReadPage,
     lastUpdatedAt,
+    latestChapterAt,
     lastFetchedAt,
     totalCount,
     unreadCount,
@@ -340,6 +415,12 @@ class $LibraryComicsTable extends LibraryComics
         isNsfw.isAcceptableOrUnknown(data['is_nsfw']!, _isNsfwMeta),
       );
     }
+    if (data.containsKey('favorite')) {
+      context.handle(
+        _favoriteMeta,
+        favorite.isAcceptableOrUnknown(data['favorite']!, _favoriteMeta),
+      );
+    }
     if (data.containsKey('date_added')) {
       context.handle(
         _dateAddedMeta,
@@ -347,6 +428,36 @@ class $LibraryComicsTable extends LibraryComics
       );
     } else if (isInserting) {
       context.missing(_dateAddedMeta);
+    }
+    if (data.containsKey('url')) {
+      context.handle(
+        _urlMeta,
+        url.isAcceptableOrUnknown(data['url']!, _urlMeta),
+      );
+    }
+    if (data.containsKey('language')) {
+      context.handle(
+        _languageMeta,
+        language.isAcceptableOrUnknown(data['language']!, _languageMeta),
+      );
+    }
+    if (data.containsKey('reading_mode')) {
+      context.handle(
+        _readingModeMeta,
+        readingMode.isAcceptableOrUnknown(
+          data['reading_mode']!,
+          _readingModeMeta,
+        ),
+      );
+    }
+    if (data.containsKey('orientation')) {
+      context.handle(
+        _orientationMeta,
+        orientation.isAcceptableOrUnknown(
+          data['orientation']!,
+          _orientationMeta,
+        ),
+      );
     }
     if (data.containsKey('last_read_at')) {
       context.handle(
@@ -390,6 +501,15 @@ class $LibraryComicsTable extends LibraryComics
         lastUpdatedAt.isAcceptableOrUnknown(
           data['last_updated_at']!,
           _lastUpdatedAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('latest_chapter_at')) {
+      context.handle(
+        _latestChapterAtMeta,
+        latestChapterAt.isAcceptableOrUnknown(
+          data['latest_chapter_at']!,
+          _latestChapterAtMeta,
         ),
       );
     }
@@ -481,10 +601,30 @@ class $LibraryComicsTable extends LibraryComics
         DriftSqlType.bool,
         data['${effectivePrefix}is_nsfw'],
       )!,
+      favorite: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}favorite'],
+      )!,
       dateAdded: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}date_added'],
       )!,
+      url: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}url'],
+      ),
+      language: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}language'],
+      ),
+      readingMode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}reading_mode'],
+      ),
+      orientation: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}orientation'],
+      ),
       lastReadAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}last_read_at'],
@@ -504,6 +644,10 @@ class $LibraryComicsTable extends LibraryComics
       lastUpdatedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}last_updated_at'],
+      ),
+      latestChapterAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}latest_chapter_at'],
       ),
       lastFetchedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
@@ -549,14 +693,34 @@ class LibraryComic extends DataClass implements Insertable<LibraryComic> {
   /// 源自定义的附加字段（JSON）。
   final String? extra;
   final bool isNsfw;
+
+  /// 在书架里。
+  final bool favorite;
+
+  /// 加入书架的时间（没收藏时是第一次记录的时间）。
   final DateTime dateAdded;
+
+  /// 源上的作品页面，可在浏览器里打开。
+  final String? url;
+
+  /// 章节的主要语言，用于书架上的语言徽标。
+  final String? language;
+
+  /// 这部漫画专用的阅读模式（`ReadingMode.name`），为空时跟随全局设置。
+  final String? readingMode;
+
+  /// 这部漫画专用的屏幕方向（`ReaderOrientation.name`），为空时跟随全局设置。
+  final String? orientation;
   final DateTime? lastReadAt;
   final String? lastReadChapterId;
   final String? lastReadChapterName;
   final int lastReadPage;
 
-  /// 源上的最近更新时间。
+  /// 最近一次发现新章节的时间。
   final DateTime? lastUpdatedAt;
+
+  /// 最新一话的发布时间。
+  final DateTime? latestChapterAt;
 
   /// 最近一次拉取章节列表的时间。
   final DateTime? lastFetchedAt;
@@ -575,12 +739,18 @@ class LibraryComic extends DataClass implements Insertable<LibraryComic> {
     required this.tags,
     this.extra,
     required this.isNsfw,
+    required this.favorite,
     required this.dateAdded,
+    this.url,
+    this.language,
+    this.readingMode,
+    this.orientation,
     this.lastReadAt,
     this.lastReadChapterId,
     this.lastReadChapterName,
     required this.lastReadPage,
     this.lastUpdatedAt,
+    this.latestChapterAt,
     this.lastFetchedAt,
     required this.totalCount,
     required this.unreadCount,
@@ -612,7 +782,20 @@ class LibraryComic extends DataClass implements Insertable<LibraryComic> {
       map['extra'] = Variable<String>(extra);
     }
     map['is_nsfw'] = Variable<bool>(isNsfw);
+    map['favorite'] = Variable<bool>(favorite);
     map['date_added'] = Variable<DateTime>(dateAdded);
+    if (!nullToAbsent || url != null) {
+      map['url'] = Variable<String>(url);
+    }
+    if (!nullToAbsent || language != null) {
+      map['language'] = Variable<String>(language);
+    }
+    if (!nullToAbsent || readingMode != null) {
+      map['reading_mode'] = Variable<String>(readingMode);
+    }
+    if (!nullToAbsent || orientation != null) {
+      map['orientation'] = Variable<String>(orientation);
+    }
     if (!nullToAbsent || lastReadAt != null) {
       map['last_read_at'] = Variable<DateTime>(lastReadAt);
     }
@@ -625,6 +808,9 @@ class LibraryComic extends DataClass implements Insertable<LibraryComic> {
     map['last_read_page'] = Variable<int>(lastReadPage);
     if (!nullToAbsent || lastUpdatedAt != null) {
       map['last_updated_at'] = Variable<DateTime>(lastUpdatedAt);
+    }
+    if (!nullToAbsent || latestChapterAt != null) {
+      map['latest_chapter_at'] = Variable<DateTime>(latestChapterAt);
     }
     if (!nullToAbsent || lastFetchedAt != null) {
       map['last_fetched_at'] = Variable<DateTime>(lastFetchedAt);
@@ -656,7 +842,18 @@ class LibraryComic extends DataClass implements Insertable<LibraryComic> {
           ? const Value.absent()
           : Value(extra),
       isNsfw: Value(isNsfw),
+      favorite: Value(favorite),
       dateAdded: Value(dateAdded),
+      url: url == null && nullToAbsent ? const Value.absent() : Value(url),
+      language: language == null && nullToAbsent
+          ? const Value.absent()
+          : Value(language),
+      readingMode: readingMode == null && nullToAbsent
+          ? const Value.absent()
+          : Value(readingMode),
+      orientation: orientation == null && nullToAbsent
+          ? const Value.absent()
+          : Value(orientation),
       lastReadAt: lastReadAt == null && nullToAbsent
           ? const Value.absent()
           : Value(lastReadAt),
@@ -670,6 +867,9 @@ class LibraryComic extends DataClass implements Insertable<LibraryComic> {
       lastUpdatedAt: lastUpdatedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(lastUpdatedAt),
+      latestChapterAt: latestChapterAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(latestChapterAt),
       lastFetchedAt: lastFetchedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(lastFetchedAt),
@@ -696,7 +896,12 @@ class LibraryComic extends DataClass implements Insertable<LibraryComic> {
       tags: serializer.fromJson<List<String>>(json['tags']),
       extra: serializer.fromJson<String?>(json['extra']),
       isNsfw: serializer.fromJson<bool>(json['isNsfw']),
+      favorite: serializer.fromJson<bool>(json['favorite']),
       dateAdded: serializer.fromJson<DateTime>(json['dateAdded']),
+      url: serializer.fromJson<String?>(json['url']),
+      language: serializer.fromJson<String?>(json['language']),
+      readingMode: serializer.fromJson<String?>(json['readingMode']),
+      orientation: serializer.fromJson<String?>(json['orientation']),
       lastReadAt: serializer.fromJson<DateTime?>(json['lastReadAt']),
       lastReadChapterId: serializer.fromJson<String?>(
         json['lastReadChapterId'],
@@ -706,6 +911,7 @@ class LibraryComic extends DataClass implements Insertable<LibraryComic> {
       ),
       lastReadPage: serializer.fromJson<int>(json['lastReadPage']),
       lastUpdatedAt: serializer.fromJson<DateTime?>(json['lastUpdatedAt']),
+      latestChapterAt: serializer.fromJson<DateTime?>(json['latestChapterAt']),
       lastFetchedAt: serializer.fromJson<DateTime?>(json['lastFetchedAt']),
       totalCount: serializer.fromJson<int>(json['totalCount']),
       unreadCount: serializer.fromJson<int>(json['unreadCount']),
@@ -727,12 +933,18 @@ class LibraryComic extends DataClass implements Insertable<LibraryComic> {
       'tags': serializer.toJson<List<String>>(tags),
       'extra': serializer.toJson<String?>(extra),
       'isNsfw': serializer.toJson<bool>(isNsfw),
+      'favorite': serializer.toJson<bool>(favorite),
       'dateAdded': serializer.toJson<DateTime>(dateAdded),
+      'url': serializer.toJson<String?>(url),
+      'language': serializer.toJson<String?>(language),
+      'readingMode': serializer.toJson<String?>(readingMode),
+      'orientation': serializer.toJson<String?>(orientation),
       'lastReadAt': serializer.toJson<DateTime?>(lastReadAt),
       'lastReadChapterId': serializer.toJson<String?>(lastReadChapterId),
       'lastReadChapterName': serializer.toJson<String?>(lastReadChapterName),
       'lastReadPage': serializer.toJson<int>(lastReadPage),
       'lastUpdatedAt': serializer.toJson<DateTime?>(lastUpdatedAt),
+      'latestChapterAt': serializer.toJson<DateTime?>(latestChapterAt),
       'lastFetchedAt': serializer.toJson<DateTime?>(lastFetchedAt),
       'totalCount': serializer.toJson<int>(totalCount),
       'unreadCount': serializer.toJson<int>(unreadCount),
@@ -752,12 +964,18 @@ class LibraryComic extends DataClass implements Insertable<LibraryComic> {
     List<String>? tags,
     Value<String?> extra = const Value.absent(),
     bool? isNsfw,
+    bool? favorite,
     DateTime? dateAdded,
+    Value<String?> url = const Value.absent(),
+    Value<String?> language = const Value.absent(),
+    Value<String?> readingMode = const Value.absent(),
+    Value<String?> orientation = const Value.absent(),
     Value<DateTime?> lastReadAt = const Value.absent(),
     Value<String?> lastReadChapterId = const Value.absent(),
     Value<String?> lastReadChapterName = const Value.absent(),
     int? lastReadPage,
     Value<DateTime?> lastUpdatedAt = const Value.absent(),
+    Value<DateTime?> latestChapterAt = const Value.absent(),
     Value<DateTime?> lastFetchedAt = const Value.absent(),
     int? totalCount,
     int? unreadCount,
@@ -774,7 +992,12 @@ class LibraryComic extends DataClass implements Insertable<LibraryComic> {
     tags: tags ?? this.tags,
     extra: extra.present ? extra.value : this.extra,
     isNsfw: isNsfw ?? this.isNsfw,
+    favorite: favorite ?? this.favorite,
     dateAdded: dateAdded ?? this.dateAdded,
+    url: url.present ? url.value : this.url,
+    language: language.present ? language.value : this.language,
+    readingMode: readingMode.present ? readingMode.value : this.readingMode,
+    orientation: orientation.present ? orientation.value : this.orientation,
     lastReadAt: lastReadAt.present ? lastReadAt.value : this.lastReadAt,
     lastReadChapterId: lastReadChapterId.present
         ? lastReadChapterId.value
@@ -786,6 +1009,9 @@ class LibraryComic extends DataClass implements Insertable<LibraryComic> {
     lastUpdatedAt: lastUpdatedAt.present
         ? lastUpdatedAt.value
         : this.lastUpdatedAt,
+    latestChapterAt: latestChapterAt.present
+        ? latestChapterAt.value
+        : this.latestChapterAt,
     lastFetchedAt: lastFetchedAt.present
         ? lastFetchedAt.value
         : this.lastFetchedAt,
@@ -808,7 +1034,16 @@ class LibraryComic extends DataClass implements Insertable<LibraryComic> {
       tags: data.tags.present ? data.tags.value : this.tags,
       extra: data.extra.present ? data.extra.value : this.extra,
       isNsfw: data.isNsfw.present ? data.isNsfw.value : this.isNsfw,
+      favorite: data.favorite.present ? data.favorite.value : this.favorite,
       dateAdded: data.dateAdded.present ? data.dateAdded.value : this.dateAdded,
+      url: data.url.present ? data.url.value : this.url,
+      language: data.language.present ? data.language.value : this.language,
+      readingMode: data.readingMode.present
+          ? data.readingMode.value
+          : this.readingMode,
+      orientation: data.orientation.present
+          ? data.orientation.value
+          : this.orientation,
       lastReadAt: data.lastReadAt.present
           ? data.lastReadAt.value
           : this.lastReadAt,
@@ -824,6 +1059,9 @@ class LibraryComic extends DataClass implements Insertable<LibraryComic> {
       lastUpdatedAt: data.lastUpdatedAt.present
           ? data.lastUpdatedAt.value
           : this.lastUpdatedAt,
+      latestChapterAt: data.latestChapterAt.present
+          ? data.latestChapterAt.value
+          : this.latestChapterAt,
       lastFetchedAt: data.lastFetchedAt.present
           ? data.lastFetchedAt.value
           : this.lastFetchedAt,
@@ -853,12 +1091,18 @@ class LibraryComic extends DataClass implements Insertable<LibraryComic> {
           ..write('tags: $tags, ')
           ..write('extra: $extra, ')
           ..write('isNsfw: $isNsfw, ')
+          ..write('favorite: $favorite, ')
           ..write('dateAdded: $dateAdded, ')
+          ..write('url: $url, ')
+          ..write('language: $language, ')
+          ..write('readingMode: $readingMode, ')
+          ..write('orientation: $orientation, ')
           ..write('lastReadAt: $lastReadAt, ')
           ..write('lastReadChapterId: $lastReadChapterId, ')
           ..write('lastReadChapterName: $lastReadChapterName, ')
           ..write('lastReadPage: $lastReadPage, ')
           ..write('lastUpdatedAt: $lastUpdatedAt, ')
+          ..write('latestChapterAt: $latestChapterAt, ')
           ..write('lastFetchedAt: $lastFetchedAt, ')
           ..write('totalCount: $totalCount, ')
           ..write('unreadCount: $unreadCount, ')
@@ -880,12 +1124,18 @@ class LibraryComic extends DataClass implements Insertable<LibraryComic> {
     tags,
     extra,
     isNsfw,
+    favorite,
     dateAdded,
+    url,
+    language,
+    readingMode,
+    orientation,
     lastReadAt,
     lastReadChapterId,
     lastReadChapterName,
     lastReadPage,
     lastUpdatedAt,
+    latestChapterAt,
     lastFetchedAt,
     totalCount,
     unreadCount,
@@ -906,12 +1156,18 @@ class LibraryComic extends DataClass implements Insertable<LibraryComic> {
           other.tags == this.tags &&
           other.extra == this.extra &&
           other.isNsfw == this.isNsfw &&
+          other.favorite == this.favorite &&
           other.dateAdded == this.dateAdded &&
+          other.url == this.url &&
+          other.language == this.language &&
+          other.readingMode == this.readingMode &&
+          other.orientation == this.orientation &&
           other.lastReadAt == this.lastReadAt &&
           other.lastReadChapterId == this.lastReadChapterId &&
           other.lastReadChapterName == this.lastReadChapterName &&
           other.lastReadPage == this.lastReadPage &&
           other.lastUpdatedAt == this.lastUpdatedAt &&
+          other.latestChapterAt == this.latestChapterAt &&
           other.lastFetchedAt == this.lastFetchedAt &&
           other.totalCount == this.totalCount &&
           other.unreadCount == this.unreadCount &&
@@ -930,12 +1186,18 @@ class LibraryComicsCompanion extends UpdateCompanion<LibraryComic> {
   final Value<List<String>> tags;
   final Value<String?> extra;
   final Value<bool> isNsfw;
+  final Value<bool> favorite;
   final Value<DateTime> dateAdded;
+  final Value<String?> url;
+  final Value<String?> language;
+  final Value<String?> readingMode;
+  final Value<String?> orientation;
   final Value<DateTime?> lastReadAt;
   final Value<String?> lastReadChapterId;
   final Value<String?> lastReadChapterName;
   final Value<int> lastReadPage;
   final Value<DateTime?> lastUpdatedAt;
+  final Value<DateTime?> latestChapterAt;
   final Value<DateTime?> lastFetchedAt;
   final Value<int> totalCount;
   final Value<int> unreadCount;
@@ -953,12 +1215,18 @@ class LibraryComicsCompanion extends UpdateCompanion<LibraryComic> {
     this.tags = const Value.absent(),
     this.extra = const Value.absent(),
     this.isNsfw = const Value.absent(),
+    this.favorite = const Value.absent(),
     this.dateAdded = const Value.absent(),
+    this.url = const Value.absent(),
+    this.language = const Value.absent(),
+    this.readingMode = const Value.absent(),
+    this.orientation = const Value.absent(),
     this.lastReadAt = const Value.absent(),
     this.lastReadChapterId = const Value.absent(),
     this.lastReadChapterName = const Value.absent(),
     this.lastReadPage = const Value.absent(),
     this.lastUpdatedAt = const Value.absent(),
+    this.latestChapterAt = const Value.absent(),
     this.lastFetchedAt = const Value.absent(),
     this.totalCount = const Value.absent(),
     this.unreadCount = const Value.absent(),
@@ -977,12 +1245,18 @@ class LibraryComicsCompanion extends UpdateCompanion<LibraryComic> {
     required List<String> tags,
     this.extra = const Value.absent(),
     this.isNsfw = const Value.absent(),
+    this.favorite = const Value.absent(),
     required DateTime dateAdded,
+    this.url = const Value.absent(),
+    this.language = const Value.absent(),
+    this.readingMode = const Value.absent(),
+    this.orientation = const Value.absent(),
     this.lastReadAt = const Value.absent(),
     this.lastReadChapterId = const Value.absent(),
     this.lastReadChapterName = const Value.absent(),
     this.lastReadPage = const Value.absent(),
     this.lastUpdatedAt = const Value.absent(),
+    this.latestChapterAt = const Value.absent(),
     this.lastFetchedAt = const Value.absent(),
     this.totalCount = const Value.absent(),
     this.unreadCount = const Value.absent(),
@@ -1006,12 +1280,18 @@ class LibraryComicsCompanion extends UpdateCompanion<LibraryComic> {
     Expression<String>? tags,
     Expression<String>? extra,
     Expression<bool>? isNsfw,
+    Expression<bool>? favorite,
     Expression<DateTime>? dateAdded,
+    Expression<String>? url,
+    Expression<String>? language,
+    Expression<String>? readingMode,
+    Expression<String>? orientation,
     Expression<DateTime>? lastReadAt,
     Expression<String>? lastReadChapterId,
     Expression<String>? lastReadChapterName,
     Expression<int>? lastReadPage,
     Expression<DateTime>? lastUpdatedAt,
+    Expression<DateTime>? latestChapterAt,
     Expression<DateTime>? lastFetchedAt,
     Expression<int>? totalCount,
     Expression<int>? unreadCount,
@@ -1030,13 +1310,19 @@ class LibraryComicsCompanion extends UpdateCompanion<LibraryComic> {
       if (tags != null) 'tags': tags,
       if (extra != null) 'extra': extra,
       if (isNsfw != null) 'is_nsfw': isNsfw,
+      if (favorite != null) 'favorite': favorite,
       if (dateAdded != null) 'date_added': dateAdded,
+      if (url != null) 'url': url,
+      if (language != null) 'language': language,
+      if (readingMode != null) 'reading_mode': readingMode,
+      if (orientation != null) 'orientation': orientation,
       if (lastReadAt != null) 'last_read_at': lastReadAt,
       if (lastReadChapterId != null) 'last_read_chapter_id': lastReadChapterId,
       if (lastReadChapterName != null)
         'last_read_chapter_name': lastReadChapterName,
       if (lastReadPage != null) 'last_read_page': lastReadPage,
       if (lastUpdatedAt != null) 'last_updated_at': lastUpdatedAt,
+      if (latestChapterAt != null) 'latest_chapter_at': latestChapterAt,
       if (lastFetchedAt != null) 'last_fetched_at': lastFetchedAt,
       if (totalCount != null) 'total_count': totalCount,
       if (unreadCount != null) 'unread_count': unreadCount,
@@ -1057,12 +1343,18 @@ class LibraryComicsCompanion extends UpdateCompanion<LibraryComic> {
     Value<List<String>>? tags,
     Value<String?>? extra,
     Value<bool>? isNsfw,
+    Value<bool>? favorite,
     Value<DateTime>? dateAdded,
+    Value<String?>? url,
+    Value<String?>? language,
+    Value<String?>? readingMode,
+    Value<String?>? orientation,
     Value<DateTime?>? lastReadAt,
     Value<String?>? lastReadChapterId,
     Value<String?>? lastReadChapterName,
     Value<int>? lastReadPage,
     Value<DateTime?>? lastUpdatedAt,
+    Value<DateTime?>? latestChapterAt,
     Value<DateTime?>? lastFetchedAt,
     Value<int>? totalCount,
     Value<int>? unreadCount,
@@ -1081,12 +1373,18 @@ class LibraryComicsCompanion extends UpdateCompanion<LibraryComic> {
       tags: tags ?? this.tags,
       extra: extra ?? this.extra,
       isNsfw: isNsfw ?? this.isNsfw,
+      favorite: favorite ?? this.favorite,
       dateAdded: dateAdded ?? this.dateAdded,
+      url: url ?? this.url,
+      language: language ?? this.language,
+      readingMode: readingMode ?? this.readingMode,
+      orientation: orientation ?? this.orientation,
       lastReadAt: lastReadAt ?? this.lastReadAt,
       lastReadChapterId: lastReadChapterId ?? this.lastReadChapterId,
       lastReadChapterName: lastReadChapterName ?? this.lastReadChapterName,
       lastReadPage: lastReadPage ?? this.lastReadPage,
       lastUpdatedAt: lastUpdatedAt ?? this.lastUpdatedAt,
+      latestChapterAt: latestChapterAt ?? this.latestChapterAt,
       lastFetchedAt: lastFetchedAt ?? this.lastFetchedAt,
       totalCount: totalCount ?? this.totalCount,
       unreadCount: unreadCount ?? this.unreadCount,
@@ -1133,8 +1431,23 @@ class LibraryComicsCompanion extends UpdateCompanion<LibraryComic> {
     if (isNsfw.present) {
       map['is_nsfw'] = Variable<bool>(isNsfw.value);
     }
+    if (favorite.present) {
+      map['favorite'] = Variable<bool>(favorite.value);
+    }
     if (dateAdded.present) {
       map['date_added'] = Variable<DateTime>(dateAdded.value);
+    }
+    if (url.present) {
+      map['url'] = Variable<String>(url.value);
+    }
+    if (language.present) {
+      map['language'] = Variable<String>(language.value);
+    }
+    if (readingMode.present) {
+      map['reading_mode'] = Variable<String>(readingMode.value);
+    }
+    if (orientation.present) {
+      map['orientation'] = Variable<String>(orientation.value);
     }
     if (lastReadAt.present) {
       map['last_read_at'] = Variable<DateTime>(lastReadAt.value);
@@ -1152,6 +1465,9 @@ class LibraryComicsCompanion extends UpdateCompanion<LibraryComic> {
     }
     if (lastUpdatedAt.present) {
       map['last_updated_at'] = Variable<DateTime>(lastUpdatedAt.value);
+    }
+    if (latestChapterAt.present) {
+      map['latest_chapter_at'] = Variable<DateTime>(latestChapterAt.value);
     }
     if (lastFetchedAt.present) {
       map['last_fetched_at'] = Variable<DateTime>(lastFetchedAt.value);
@@ -1185,12 +1501,18 @@ class LibraryComicsCompanion extends UpdateCompanion<LibraryComic> {
           ..write('tags: $tags, ')
           ..write('extra: $extra, ')
           ..write('isNsfw: $isNsfw, ')
+          ..write('favorite: $favorite, ')
           ..write('dateAdded: $dateAdded, ')
+          ..write('url: $url, ')
+          ..write('language: $language, ')
+          ..write('readingMode: $readingMode, ')
+          ..write('orientation: $orientation, ')
           ..write('lastReadAt: $lastReadAt, ')
           ..write('lastReadChapterId: $lastReadChapterId, ')
           ..write('lastReadChapterName: $lastReadChapterName, ')
           ..write('lastReadPage: $lastReadPage, ')
           ..write('lastUpdatedAt: $lastUpdatedAt, ')
+          ..write('latestChapterAt: $latestChapterAt, ')
           ..write('lastFetchedAt: $lastFetchedAt, ')
           ..write('totalCount: $totalCount, ')
           ..write('unreadCount: $unreadCount, ')
@@ -1337,6 +1659,40 @@ class $ChaptersTable extends Chapters with TableInfo<$ChaptersTable, Chapter> {
     type: DriftSqlType.dateTime,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _lastPageReadMeta = const VerificationMeta(
+    'lastPageRead',
+  );
+  @override
+  late final GeneratedColumn<int> lastPageRead = GeneratedColumn<int>(
+    'last_page_read',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _fetchedAtMeta = const VerificationMeta(
+    'fetchedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> fetchedAt = GeneratedColumn<DateTime>(
+    'fetched_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _externalUrlMeta = const VerificationMeta(
+    'externalUrl',
+  );
+  @override
+  late final GeneratedColumn<String> externalUrl = GeneratedColumn<String>(
+    'external_url',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _bookmarkedMeta = const VerificationMeta(
     'bookmarked',
   );
@@ -1388,6 +1744,9 @@ class $ChaptersTable extends Chapters with TableInfo<$ChaptersTable, Chapter> {
     pageCount,
     publishedAt,
     readAt,
+    lastPageRead,
+    fetchedAt,
+    externalUrl,
     bookmarked,
     downloadState,
     extra,
@@ -1492,6 +1851,30 @@ class $ChaptersTable extends Chapters with TableInfo<$ChaptersTable, Chapter> {
         readAt.isAcceptableOrUnknown(data['read_at']!, _readAtMeta),
       );
     }
+    if (data.containsKey('last_page_read')) {
+      context.handle(
+        _lastPageReadMeta,
+        lastPageRead.isAcceptableOrUnknown(
+          data['last_page_read']!,
+          _lastPageReadMeta,
+        ),
+      );
+    }
+    if (data.containsKey('fetched_at')) {
+      context.handle(
+        _fetchedAtMeta,
+        fetchedAt.isAcceptableOrUnknown(data['fetched_at']!, _fetchedAtMeta),
+      );
+    }
+    if (data.containsKey('external_url')) {
+      context.handle(
+        _externalUrlMeta,
+        externalUrl.isAcceptableOrUnknown(
+          data['external_url']!,
+          _externalUrlMeta,
+        ),
+      );
+    }
     if (data.containsKey('bookmarked')) {
       context.handle(
         _bookmarkedMeta,
@@ -1574,6 +1957,18 @@ class $ChaptersTable extends Chapters with TableInfo<$ChaptersTable, Chapter> {
         DriftSqlType.dateTime,
         data['${effectivePrefix}read_at'],
       ),
+      lastPageRead: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}last_page_read'],
+      )!,
+      fetchedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}fetched_at'],
+      ),
+      externalUrl: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}external_url'],
+      ),
       bookmarked: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}bookmarked'],
@@ -1614,7 +2009,18 @@ class Chapter extends DataClass implements Insertable<Chapter> {
   final String? url;
   final int? pageCount;
   final DateTime? publishedAt;
+
+  /// 读完的时间；为空表示未读。
   final DateTime? readAt;
+
+  /// 上次读到第几页（从 0 开始），用于“继续阅读”。
+  final int lastPageRead;
+
+  /// 第一次拉取到这一章的时间。
+  final DateTime? fetchedAt;
+
+  /// 只能在外部站点阅读时的地址。
+  final String? externalUrl;
   final bool bookmarked;
 
   /// none / downloaded。
@@ -1634,6 +2040,9 @@ class Chapter extends DataClass implements Insertable<Chapter> {
     this.pageCount,
     this.publishedAt,
     this.readAt,
+    required this.lastPageRead,
+    this.fetchedAt,
+    this.externalUrl,
     required this.bookmarked,
     required this.downloadState,
     this.extra,
@@ -1669,6 +2078,13 @@ class Chapter extends DataClass implements Insertable<Chapter> {
     }
     if (!nullToAbsent || readAt != null) {
       map['read_at'] = Variable<DateTime>(readAt);
+    }
+    map['last_page_read'] = Variable<int>(lastPageRead);
+    if (!nullToAbsent || fetchedAt != null) {
+      map['fetched_at'] = Variable<DateTime>(fetchedAt);
+    }
+    if (!nullToAbsent || externalUrl != null) {
+      map['external_url'] = Variable<String>(externalUrl);
     }
     map['bookmarked'] = Variable<bool>(bookmarked);
     map['download_state'] = Variable<String>(downloadState);
@@ -1707,6 +2123,13 @@ class Chapter extends DataClass implements Insertable<Chapter> {
       readAt: readAt == null && nullToAbsent
           ? const Value.absent()
           : Value(readAt),
+      lastPageRead: Value(lastPageRead),
+      fetchedAt: fetchedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(fetchedAt),
+      externalUrl: externalUrl == null && nullToAbsent
+          ? const Value.absent()
+          : Value(externalUrl),
       bookmarked: Value(bookmarked),
       downloadState: Value(downloadState),
       extra: extra == null && nullToAbsent
@@ -1734,6 +2157,9 @@ class Chapter extends DataClass implements Insertable<Chapter> {
       pageCount: serializer.fromJson<int?>(json['pageCount']),
       publishedAt: serializer.fromJson<DateTime?>(json['publishedAt']),
       readAt: serializer.fromJson<DateTime?>(json['readAt']),
+      lastPageRead: serializer.fromJson<int>(json['lastPageRead']),
+      fetchedAt: serializer.fromJson<DateTime?>(json['fetchedAt']),
+      externalUrl: serializer.fromJson<String?>(json['externalUrl']),
       bookmarked: serializer.fromJson<bool>(json['bookmarked']),
       downloadState: serializer.fromJson<String>(json['downloadState']),
       extra: serializer.fromJson<String?>(json['extra']),
@@ -1756,6 +2182,9 @@ class Chapter extends DataClass implements Insertable<Chapter> {
       'pageCount': serializer.toJson<int?>(pageCount),
       'publishedAt': serializer.toJson<DateTime?>(publishedAt),
       'readAt': serializer.toJson<DateTime?>(readAt),
+      'lastPageRead': serializer.toJson<int>(lastPageRead),
+      'fetchedAt': serializer.toJson<DateTime?>(fetchedAt),
+      'externalUrl': serializer.toJson<String?>(externalUrl),
       'bookmarked': serializer.toJson<bool>(bookmarked),
       'downloadState': serializer.toJson<String>(downloadState),
       'extra': serializer.toJson<String?>(extra),
@@ -1776,6 +2205,9 @@ class Chapter extends DataClass implements Insertable<Chapter> {
     Value<int?> pageCount = const Value.absent(),
     Value<DateTime?> publishedAt = const Value.absent(),
     Value<DateTime?> readAt = const Value.absent(),
+    int? lastPageRead,
+    Value<DateTime?> fetchedAt = const Value.absent(),
+    Value<String?> externalUrl = const Value.absent(),
     bool? bookmarked,
     String? downloadState,
     Value<String?> extra = const Value.absent(),
@@ -1793,6 +2225,9 @@ class Chapter extends DataClass implements Insertable<Chapter> {
     pageCount: pageCount.present ? pageCount.value : this.pageCount,
     publishedAt: publishedAt.present ? publishedAt.value : this.publishedAt,
     readAt: readAt.present ? readAt.value : this.readAt,
+    lastPageRead: lastPageRead ?? this.lastPageRead,
+    fetchedAt: fetchedAt.present ? fetchedAt.value : this.fetchedAt,
+    externalUrl: externalUrl.present ? externalUrl.value : this.externalUrl,
     bookmarked: bookmarked ?? this.bookmarked,
     downloadState: downloadState ?? this.downloadState,
     extra: extra.present ? extra.value : this.extra,
@@ -1814,6 +2249,13 @@ class Chapter extends DataClass implements Insertable<Chapter> {
           ? data.publishedAt.value
           : this.publishedAt,
       readAt: data.readAt.present ? data.readAt.value : this.readAt,
+      lastPageRead: data.lastPageRead.present
+          ? data.lastPageRead.value
+          : this.lastPageRead,
+      fetchedAt: data.fetchedAt.present ? data.fetchedAt.value : this.fetchedAt,
+      externalUrl: data.externalUrl.present
+          ? data.externalUrl.value
+          : this.externalUrl,
       bookmarked: data.bookmarked.present
           ? data.bookmarked.value
           : this.bookmarked,
@@ -1840,6 +2282,9 @@ class Chapter extends DataClass implements Insertable<Chapter> {
           ..write('pageCount: $pageCount, ')
           ..write('publishedAt: $publishedAt, ')
           ..write('readAt: $readAt, ')
+          ..write('lastPageRead: $lastPageRead, ')
+          ..write('fetchedAt: $fetchedAt, ')
+          ..write('externalUrl: $externalUrl, ')
           ..write('bookmarked: $bookmarked, ')
           ..write('downloadState: $downloadState, ')
           ..write('extra: $extra')
@@ -1862,6 +2307,9 @@ class Chapter extends DataClass implements Insertable<Chapter> {
     pageCount,
     publishedAt,
     readAt,
+    lastPageRead,
+    fetchedAt,
+    externalUrl,
     bookmarked,
     downloadState,
     extra,
@@ -1883,6 +2331,9 @@ class Chapter extends DataClass implements Insertable<Chapter> {
           other.pageCount == this.pageCount &&
           other.publishedAt == this.publishedAt &&
           other.readAt == this.readAt &&
+          other.lastPageRead == this.lastPageRead &&
+          other.fetchedAt == this.fetchedAt &&
+          other.externalUrl == this.externalUrl &&
           other.bookmarked == this.bookmarked &&
           other.downloadState == this.downloadState &&
           other.extra == this.extra);
@@ -1902,6 +2353,9 @@ class ChaptersCompanion extends UpdateCompanion<Chapter> {
   final Value<int?> pageCount;
   final Value<DateTime?> publishedAt;
   final Value<DateTime?> readAt;
+  final Value<int> lastPageRead;
+  final Value<DateTime?> fetchedAt;
+  final Value<String?> externalUrl;
   final Value<bool> bookmarked;
   final Value<String> downloadState;
   final Value<String?> extra;
@@ -1920,6 +2374,9 @@ class ChaptersCompanion extends UpdateCompanion<Chapter> {
     this.pageCount = const Value.absent(),
     this.publishedAt = const Value.absent(),
     this.readAt = const Value.absent(),
+    this.lastPageRead = const Value.absent(),
+    this.fetchedAt = const Value.absent(),
+    this.externalUrl = const Value.absent(),
     this.bookmarked = const Value.absent(),
     this.downloadState = const Value.absent(),
     this.extra = const Value.absent(),
@@ -1939,6 +2396,9 @@ class ChaptersCompanion extends UpdateCompanion<Chapter> {
     this.pageCount = const Value.absent(),
     this.publishedAt = const Value.absent(),
     this.readAt = const Value.absent(),
+    this.lastPageRead = const Value.absent(),
+    this.fetchedAt = const Value.absent(),
+    this.externalUrl = const Value.absent(),
     this.bookmarked = const Value.absent(),
     this.downloadState = const Value.absent(),
     this.extra = const Value.absent(),
@@ -1962,6 +2422,9 @@ class ChaptersCompanion extends UpdateCompanion<Chapter> {
     Expression<int>? pageCount,
     Expression<DateTime>? publishedAt,
     Expression<DateTime>? readAt,
+    Expression<int>? lastPageRead,
+    Expression<DateTime>? fetchedAt,
+    Expression<String>? externalUrl,
     Expression<bool>? bookmarked,
     Expression<String>? downloadState,
     Expression<String>? extra,
@@ -1981,6 +2444,9 @@ class ChaptersCompanion extends UpdateCompanion<Chapter> {
       if (pageCount != null) 'page_count': pageCount,
       if (publishedAt != null) 'published_at': publishedAt,
       if (readAt != null) 'read_at': readAt,
+      if (lastPageRead != null) 'last_page_read': lastPageRead,
+      if (fetchedAt != null) 'fetched_at': fetchedAt,
+      if (externalUrl != null) 'external_url': externalUrl,
       if (bookmarked != null) 'bookmarked': bookmarked,
       if (downloadState != null) 'download_state': downloadState,
       if (extra != null) 'extra': extra,
@@ -2002,6 +2468,9 @@ class ChaptersCompanion extends UpdateCompanion<Chapter> {
     Value<int?>? pageCount,
     Value<DateTime?>? publishedAt,
     Value<DateTime?>? readAt,
+    Value<int>? lastPageRead,
+    Value<DateTime?>? fetchedAt,
+    Value<String?>? externalUrl,
     Value<bool>? bookmarked,
     Value<String>? downloadState,
     Value<String?>? extra,
@@ -2021,6 +2490,9 @@ class ChaptersCompanion extends UpdateCompanion<Chapter> {
       pageCount: pageCount ?? this.pageCount,
       publishedAt: publishedAt ?? this.publishedAt,
       readAt: readAt ?? this.readAt,
+      lastPageRead: lastPageRead ?? this.lastPageRead,
+      fetchedAt: fetchedAt ?? this.fetchedAt,
+      externalUrl: externalUrl ?? this.externalUrl,
       bookmarked: bookmarked ?? this.bookmarked,
       downloadState: downloadState ?? this.downloadState,
       extra: extra ?? this.extra,
@@ -2070,6 +2542,15 @@ class ChaptersCompanion extends UpdateCompanion<Chapter> {
     if (readAt.present) {
       map['read_at'] = Variable<DateTime>(readAt.value);
     }
+    if (lastPageRead.present) {
+      map['last_page_read'] = Variable<int>(lastPageRead.value);
+    }
+    if (fetchedAt.present) {
+      map['fetched_at'] = Variable<DateTime>(fetchedAt.value);
+    }
+    if (externalUrl.present) {
+      map['external_url'] = Variable<String>(externalUrl.value);
+    }
     if (bookmarked.present) {
       map['bookmarked'] = Variable<bool>(bookmarked.value);
     }
@@ -2101,6 +2582,9 @@ class ChaptersCompanion extends UpdateCompanion<Chapter> {
           ..write('pageCount: $pageCount, ')
           ..write('publishedAt: $publishedAt, ')
           ..write('readAt: $readAt, ')
+          ..write('lastPageRead: $lastPageRead, ')
+          ..write('fetchedAt: $fetchedAt, ')
+          ..write('externalUrl: $externalUrl, ')
           ..write('bookmarked: $bookmarked, ')
           ..write('downloadState: $downloadState, ')
           ..write('extra: $extra, ')
@@ -3358,6 +3842,17 @@ class $DownloadTasksTable extends DownloadTasks
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _sourceIdMeta = const VerificationMeta(
+    'sourceId',
+  );
+  @override
+  late final GeneratedColumn<String> sourceId = GeneratedColumn<String>(
+    'source_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
   static const VerificationMeta _comicIdMeta = const VerificationMeta(
     'comicId',
   );
@@ -3514,6 +4009,7 @@ class $DownloadTasksTable extends DownloadTasks
   @override
   List<GeneratedColumn> get $columns => [
     id,
+    sourceId,
     comicId,
     sequence,
     chapterId,
@@ -3545,6 +4041,14 @@ class $DownloadTasksTable extends DownloadTasks
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
     } else if (isInserting) {
       context.missing(_idMeta);
+    }
+    if (data.containsKey('source_id')) {
+      context.handle(
+        _sourceIdMeta,
+        sourceId.isAcceptableOrUnknown(data['source_id']!, _sourceIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sourceIdMeta);
     }
     if (data.containsKey('comic_id')) {
       context.handle(
@@ -3666,6 +4170,10 @@ class $DownloadTasksTable extends DownloadTasks
         DriftSqlType.string,
         data['${effectivePrefix}id'],
       )!,
+      sourceId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source_id'],
+      )!,
       comicId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}comic_id'],
@@ -3733,6 +4241,9 @@ class $DownloadTasksTable extends DownloadTasks
 
 class DownloadTask extends DataClass implements Insertable<DownloadTask> {
   final String id;
+  final String sourceId;
+
+  /// 漫画在本地的 id（`<sourceId>/<comicId>`）。
   final String comicId;
 
   /// 入队顺序，越小的越先下载。
@@ -3753,6 +4264,7 @@ class DownloadTask extends DataClass implements Insertable<DownloadTask> {
   final DateTime updatedAt;
   const DownloadTask({
     required this.id,
+    required this.sourceId,
     required this.comicId,
     required this.sequence,
     required this.chapterId,
@@ -3772,6 +4284,7 @@ class DownloadTask extends DataClass implements Insertable<DownloadTask> {
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<String>(id);
+    map['source_id'] = Variable<String>(sourceId);
     map['comic_id'] = Variable<String>(comicId);
     map['sequence'] = Variable<int>(sequence);
     map['chapter_id'] = Variable<String>(chapterId);
@@ -3796,6 +4309,7 @@ class DownloadTask extends DataClass implements Insertable<DownloadTask> {
   DownloadTasksCompanion toCompanion(bool nullToAbsent) {
     return DownloadTasksCompanion(
       id: Value(id),
+      sourceId: Value(sourceId),
       comicId: Value(comicId),
       sequence: Value(sequence),
       chapterId: Value(chapterId),
@@ -3824,6 +4338,7 @@ class DownloadTask extends DataClass implements Insertable<DownloadTask> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return DownloadTask(
       id: serializer.fromJson<String>(json['id']),
+      sourceId: serializer.fromJson<String>(json['sourceId']),
       comicId: serializer.fromJson<String>(json['comicId']),
       sequence: serializer.fromJson<int>(json['sequence']),
       chapterId: serializer.fromJson<String>(json['chapterId']),
@@ -3845,6 +4360,7 @@ class DownloadTask extends DataClass implements Insertable<DownloadTask> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'id': serializer.toJson<String>(id),
+      'sourceId': serializer.toJson<String>(sourceId),
       'comicId': serializer.toJson<String>(comicId),
       'sequence': serializer.toJson<int>(sequence),
       'chapterId': serializer.toJson<String>(chapterId),
@@ -3864,6 +4380,7 @@ class DownloadTask extends DataClass implements Insertable<DownloadTask> {
 
   DownloadTask copyWith({
     String? id,
+    String? sourceId,
     String? comicId,
     int? sequence,
     String? chapterId,
@@ -3880,6 +4397,7 @@ class DownloadTask extends DataClass implements Insertable<DownloadTask> {
     DateTime? updatedAt,
   }) => DownloadTask(
     id: id ?? this.id,
+    sourceId: sourceId ?? this.sourceId,
     comicId: comicId ?? this.comicId,
     sequence: sequence ?? this.sequence,
     chapterId: chapterId ?? this.chapterId,
@@ -3898,6 +4416,7 @@ class DownloadTask extends DataClass implements Insertable<DownloadTask> {
   DownloadTask copyWithCompanion(DownloadTasksCompanion data) {
     return DownloadTask(
       id: data.id.present ? data.id.value : this.id,
+      sourceId: data.sourceId.present ? data.sourceId.value : this.sourceId,
       comicId: data.comicId.present ? data.comicId.value : this.comicId,
       sequence: data.sequence.present ? data.sequence.value : this.sequence,
       chapterId: data.chapterId.present ? data.chapterId.value : this.chapterId,
@@ -3929,6 +4448,7 @@ class DownloadTask extends DataClass implements Insertable<DownloadTask> {
   String toString() {
     return (StringBuffer('DownloadTask(')
           ..write('id: $id, ')
+          ..write('sourceId: $sourceId, ')
           ..write('comicId: $comicId, ')
           ..write('sequence: $sequence, ')
           ..write('chapterId: $chapterId, ')
@@ -3950,6 +4470,7 @@ class DownloadTask extends DataClass implements Insertable<DownloadTask> {
   @override
   int get hashCode => Object.hash(
     id,
+    sourceId,
     comicId,
     sequence,
     chapterId,
@@ -3970,6 +4491,7 @@ class DownloadTask extends DataClass implements Insertable<DownloadTask> {
       identical(this, other) ||
       (other is DownloadTask &&
           other.id == this.id &&
+          other.sourceId == this.sourceId &&
           other.comicId == this.comicId &&
           other.sequence == this.sequence &&
           other.chapterId == this.chapterId &&
@@ -3988,6 +4510,7 @@ class DownloadTask extends DataClass implements Insertable<DownloadTask> {
 
 class DownloadTasksCompanion extends UpdateCompanion<DownloadTask> {
   final Value<String> id;
+  final Value<String> sourceId;
   final Value<String> comicId;
   final Value<int> sequence;
   final Value<String> chapterId;
@@ -4005,6 +4528,7 @@ class DownloadTasksCompanion extends UpdateCompanion<DownloadTask> {
   final Value<int> rowid;
   const DownloadTasksCompanion({
     this.id = const Value.absent(),
+    this.sourceId = const Value.absent(),
     this.comicId = const Value.absent(),
     this.sequence = const Value.absent(),
     this.chapterId = const Value.absent(),
@@ -4023,6 +4547,7 @@ class DownloadTasksCompanion extends UpdateCompanion<DownloadTask> {
   });
   DownloadTasksCompanion.insert({
     required String id,
+    required String sourceId,
     required String comicId,
     required int sequence,
     required String chapterId,
@@ -4039,6 +4564,7 @@ class DownloadTasksCompanion extends UpdateCompanion<DownloadTask> {
     required DateTime updatedAt,
     this.rowid = const Value.absent(),
   }) : id = Value(id),
+       sourceId = Value(sourceId),
        comicId = Value(comicId),
        sequence = Value(sequence),
        chapterId = Value(chapterId),
@@ -4048,6 +4574,7 @@ class DownloadTasksCompanion extends UpdateCompanion<DownloadTask> {
        updatedAt = Value(updatedAt);
   static Insertable<DownloadTask> custom({
     Expression<String>? id,
+    Expression<String>? sourceId,
     Expression<String>? comicId,
     Expression<int>? sequence,
     Expression<String>? chapterId,
@@ -4066,6 +4593,7 @@ class DownloadTasksCompanion extends UpdateCompanion<DownloadTask> {
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
+      if (sourceId != null) 'source_id': sourceId,
       if (comicId != null) 'comic_id': comicId,
       if (sequence != null) 'sequence': sequence,
       if (chapterId != null) 'chapter_id': chapterId,
@@ -4086,6 +4614,7 @@ class DownloadTasksCompanion extends UpdateCompanion<DownloadTask> {
 
   DownloadTasksCompanion copyWith({
     Value<String>? id,
+    Value<String>? sourceId,
     Value<String>? comicId,
     Value<int>? sequence,
     Value<String>? chapterId,
@@ -4104,6 +4633,7 @@ class DownloadTasksCompanion extends UpdateCompanion<DownloadTask> {
   }) {
     return DownloadTasksCompanion(
       id: id ?? this.id,
+      sourceId: sourceId ?? this.sourceId,
       comicId: comicId ?? this.comicId,
       sequence: sequence ?? this.sequence,
       chapterId: chapterId ?? this.chapterId,
@@ -4127,6 +4657,9 @@ class DownloadTasksCompanion extends UpdateCompanion<DownloadTask> {
     final map = <String, Expression>{};
     if (id.present) {
       map['id'] = Variable<String>(id.value);
+    }
+    if (sourceId.present) {
+      map['source_id'] = Variable<String>(sourceId.value);
     }
     if (comicId.present) {
       map['comic_id'] = Variable<String>(comicId.value);
@@ -4180,6 +4713,7 @@ class DownloadTasksCompanion extends UpdateCompanion<DownloadTask> {
   String toString() {
     return (StringBuffer('DownloadTasksCompanion(')
           ..write('id: $id, ')
+          ..write('sourceId: $sourceId, ')
           ..write('comicId: $comicId, ')
           ..write('sequence: $sequence, ')
           ..write('chapterId: $chapterId, ')
@@ -4307,6 +4841,17 @@ class $TrackItemsTable extends TrackItems
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
+  static const VerificationMeta _remoteTotalMeta = const VerificationMeta(
+    'remoteTotal',
+  );
+  @override
+  late final GeneratedColumn<int> remoteTotal = GeneratedColumn<int>(
+    'remote_total',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _scoreMeta = const VerificationMeta('score');
   @override
   late final GeneratedColumn<int> score = GeneratedColumn<int>(
@@ -4364,6 +4909,7 @@ class $TrackItemsTable extends TrackItems
     remoteUrl,
     status,
     progress,
+    remoteTotal,
     score,
     autoSync,
     lastSyncedAt,
@@ -4444,6 +4990,15 @@ class $TrackItemsTable extends TrackItems
         progress.isAcceptableOrUnknown(data['progress']!, _progressMeta),
       );
     }
+    if (data.containsKey('remote_total')) {
+      context.handle(
+        _remoteTotalMeta,
+        remoteTotal.isAcceptableOrUnknown(
+          data['remote_total']!,
+          _remoteTotalMeta,
+        ),
+      );
+    }
     if (data.containsKey('score')) {
       context.handle(
         _scoreMeta,
@@ -4478,6 +5033,10 @@ class $TrackItemsTable extends TrackItems
 
   @override
   Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {comicId, trackerId},
+  ];
   @override
   TrackItem map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
@@ -4518,6 +5077,10 @@ class $TrackItemsTable extends TrackItems
         DriftSqlType.double,
         data['${effectivePrefix}progress'],
       )!,
+      remoteTotal: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}remote_total'],
+      ),
       score: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}score'],
@@ -4559,6 +5122,9 @@ class TrackItem extends DataClass implements Insertable<TrackItem> {
   /// 追踪源自己定义的状态编号。
   final int status;
   final double progress;
+
+  /// 远端条目的总话数；不知道时为空。
+  final int? remoteTotal;
   final int? score;
   final bool autoSync;
   final DateTime? lastSyncedAt;
@@ -4573,6 +5139,7 @@ class TrackItem extends DataClass implements Insertable<TrackItem> {
     this.remoteUrl,
     required this.status,
     required this.progress,
+    this.remoteTotal,
     this.score,
     required this.autoSync,
     this.lastSyncedAt,
@@ -4596,6 +5163,9 @@ class TrackItem extends DataClass implements Insertable<TrackItem> {
     }
     map['status'] = Variable<int>(status);
     map['progress'] = Variable<double>(progress);
+    if (!nullToAbsent || remoteTotal != null) {
+      map['remote_total'] = Variable<int>(remoteTotal);
+    }
     if (!nullToAbsent || score != null) {
       map['score'] = Variable<int>(score);
     }
@@ -4624,6 +5194,9 @@ class TrackItem extends DataClass implements Insertable<TrackItem> {
           : Value(remoteUrl),
       status: Value(status),
       progress: Value(progress),
+      remoteTotal: remoteTotal == null && nullToAbsent
+          ? const Value.absent()
+          : Value(remoteTotal),
       score: score == null && nullToAbsent
           ? const Value.absent()
           : Value(score),
@@ -4650,6 +5223,7 @@ class TrackItem extends DataClass implements Insertable<TrackItem> {
       remoteUrl: serializer.fromJson<String?>(json['remoteUrl']),
       status: serializer.fromJson<int>(json['status']),
       progress: serializer.fromJson<double>(json['progress']),
+      remoteTotal: serializer.fromJson<int?>(json['remoteTotal']),
       score: serializer.fromJson<int?>(json['score']),
       autoSync: serializer.fromJson<bool>(json['autoSync']),
       lastSyncedAt: serializer.fromJson<DateTime?>(json['lastSyncedAt']),
@@ -4669,6 +5243,7 @@ class TrackItem extends DataClass implements Insertable<TrackItem> {
       'remoteUrl': serializer.toJson<String?>(remoteUrl),
       'status': serializer.toJson<int>(status),
       'progress': serializer.toJson<double>(progress),
+      'remoteTotal': serializer.toJson<int?>(remoteTotal),
       'score': serializer.toJson<int?>(score),
       'autoSync': serializer.toJson<bool>(autoSync),
       'lastSyncedAt': serializer.toJson<DateTime?>(lastSyncedAt),
@@ -4686,6 +5261,7 @@ class TrackItem extends DataClass implements Insertable<TrackItem> {
     Value<String?> remoteUrl = const Value.absent(),
     int? status,
     double? progress,
+    Value<int?> remoteTotal = const Value.absent(),
     Value<int?> score = const Value.absent(),
     bool? autoSync,
     Value<DateTime?> lastSyncedAt = const Value.absent(),
@@ -4700,6 +5276,7 @@ class TrackItem extends DataClass implements Insertable<TrackItem> {
     remoteUrl: remoteUrl.present ? remoteUrl.value : this.remoteUrl,
     status: status ?? this.status,
     progress: progress ?? this.progress,
+    remoteTotal: remoteTotal.present ? remoteTotal.value : this.remoteTotal,
     score: score.present ? score.value : this.score,
     autoSync: autoSync ?? this.autoSync,
     lastSyncedAt: lastSyncedAt.present ? lastSyncedAt.value : this.lastSyncedAt,
@@ -4720,6 +5297,9 @@ class TrackItem extends DataClass implements Insertable<TrackItem> {
       remoteUrl: data.remoteUrl.present ? data.remoteUrl.value : this.remoteUrl,
       status: data.status.present ? data.status.value : this.status,
       progress: data.progress.present ? data.progress.value : this.progress,
+      remoteTotal: data.remoteTotal.present
+          ? data.remoteTotal.value
+          : this.remoteTotal,
       score: data.score.present ? data.score.value : this.score,
       autoSync: data.autoSync.present ? data.autoSync.value : this.autoSync,
       lastSyncedAt: data.lastSyncedAt.present
@@ -4741,6 +5321,7 @@ class TrackItem extends DataClass implements Insertable<TrackItem> {
           ..write('remoteUrl: $remoteUrl, ')
           ..write('status: $status, ')
           ..write('progress: $progress, ')
+          ..write('remoteTotal: $remoteTotal, ')
           ..write('score: $score, ')
           ..write('autoSync: $autoSync, ')
           ..write('lastSyncedAt: $lastSyncedAt, ')
@@ -4760,6 +5341,7 @@ class TrackItem extends DataClass implements Insertable<TrackItem> {
     remoteUrl,
     status,
     progress,
+    remoteTotal,
     score,
     autoSync,
     lastSyncedAt,
@@ -4778,6 +5360,7 @@ class TrackItem extends DataClass implements Insertable<TrackItem> {
           other.remoteUrl == this.remoteUrl &&
           other.status == this.status &&
           other.progress == this.progress &&
+          other.remoteTotal == this.remoteTotal &&
           other.score == this.score &&
           other.autoSync == this.autoSync &&
           other.lastSyncedAt == this.lastSyncedAt &&
@@ -4794,6 +5377,7 @@ class TrackItemsCompanion extends UpdateCompanion<TrackItem> {
   final Value<String?> remoteUrl;
   final Value<int> status;
   final Value<double> progress;
+  final Value<int?> remoteTotal;
   final Value<int?> score;
   final Value<bool> autoSync;
   final Value<DateTime?> lastSyncedAt;
@@ -4808,6 +5392,7 @@ class TrackItemsCompanion extends UpdateCompanion<TrackItem> {
     this.remoteUrl = const Value.absent(),
     this.status = const Value.absent(),
     this.progress = const Value.absent(),
+    this.remoteTotal = const Value.absent(),
     this.score = const Value.absent(),
     this.autoSync = const Value.absent(),
     this.lastSyncedAt = const Value.absent(),
@@ -4823,6 +5408,7 @@ class TrackItemsCompanion extends UpdateCompanion<TrackItem> {
     this.remoteUrl = const Value.absent(),
     this.status = const Value.absent(),
     this.progress = const Value.absent(),
+    this.remoteTotal = const Value.absent(),
     this.score = const Value.absent(),
     this.autoSync = const Value.absent(),
     this.lastSyncedAt = const Value.absent(),
@@ -4841,6 +5427,7 @@ class TrackItemsCompanion extends UpdateCompanion<TrackItem> {
     Expression<String>? remoteUrl,
     Expression<int>? status,
     Expression<double>? progress,
+    Expression<int>? remoteTotal,
     Expression<int>? score,
     Expression<bool>? autoSync,
     Expression<DateTime>? lastSyncedAt,
@@ -4856,6 +5443,7 @@ class TrackItemsCompanion extends UpdateCompanion<TrackItem> {
       if (remoteUrl != null) 'remote_url': remoteUrl,
       if (status != null) 'status': status,
       if (progress != null) 'progress': progress,
+      if (remoteTotal != null) 'remote_total': remoteTotal,
       if (score != null) 'score': score,
       if (autoSync != null) 'auto_sync': autoSync,
       if (lastSyncedAt != null) 'last_synced_at': lastSyncedAt,
@@ -4873,6 +5461,7 @@ class TrackItemsCompanion extends UpdateCompanion<TrackItem> {
     Value<String?>? remoteUrl,
     Value<int>? status,
     Value<double>? progress,
+    Value<int?>? remoteTotal,
     Value<int?>? score,
     Value<bool>? autoSync,
     Value<DateTime?>? lastSyncedAt,
@@ -4888,6 +5477,7 @@ class TrackItemsCompanion extends UpdateCompanion<TrackItem> {
       remoteUrl: remoteUrl ?? this.remoteUrl,
       status: status ?? this.status,
       progress: progress ?? this.progress,
+      remoteTotal: remoteTotal ?? this.remoteTotal,
       score: score ?? this.score,
       autoSync: autoSync ?? this.autoSync,
       lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
@@ -4925,6 +5515,9 @@ class TrackItemsCompanion extends UpdateCompanion<TrackItem> {
     if (progress.present) {
       map['progress'] = Variable<double>(progress.value);
     }
+    if (remoteTotal.present) {
+      map['remote_total'] = Variable<int>(remoteTotal.value);
+    }
     if (score.present) {
       map['score'] = Variable<int>(score.value);
     }
@@ -4952,6 +5545,7 @@ class TrackItemsCompanion extends UpdateCompanion<TrackItem> {
           ..write('remoteUrl: $remoteUrl, ')
           ..write('status: $status, ')
           ..write('progress: $progress, ')
+          ..write('remoteTotal: $remoteTotal, ')
           ..write('score: $score, ')
           ..write('autoSync: $autoSync, ')
           ..write('lastSyncedAt: $lastSyncedAt, ')
@@ -6632,6 +7226,225 @@ class UpdateEntriesCompanion extends UpdateCompanion<UpdateEntry> {
   }
 }
 
+class $SearchHistoryTable extends SearchHistory
+    with TableInfo<$SearchHistoryTable, SearchHistoryData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SearchHistoryTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _queryMeta = const VerificationMeta('query');
+  @override
+  late final GeneratedColumn<String> query = GeneratedColumn<String>(
+    'query',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _searchedAtMeta = const VerificationMeta(
+    'searchedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> searchedAt = GeneratedColumn<DateTime>(
+    'searched_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [query, searchedAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'search_history';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SearchHistoryData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('query')) {
+      context.handle(
+        _queryMeta,
+        query.isAcceptableOrUnknown(data['query']!, _queryMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_queryMeta);
+    }
+    if (data.containsKey('searched_at')) {
+      context.handle(
+        _searchedAtMeta,
+        searchedAt.isAcceptableOrUnknown(data['searched_at']!, _searchedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_searchedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {query};
+  @override
+  SearchHistoryData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SearchHistoryData(
+      query: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}query'],
+      )!,
+      searchedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}searched_at'],
+      )!,
+    );
+  }
+
+  @override
+  $SearchHistoryTable createAlias(String alias) {
+    return $SearchHistoryTable(attachedDatabase, alias);
+  }
+}
+
+class SearchHistoryData extends DataClass
+    implements Insertable<SearchHistoryData> {
+  final String query;
+  final DateTime searchedAt;
+  const SearchHistoryData({required this.query, required this.searchedAt});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['query'] = Variable<String>(query);
+    map['searched_at'] = Variable<DateTime>(searchedAt);
+    return map;
+  }
+
+  SearchHistoryCompanion toCompanion(bool nullToAbsent) {
+    return SearchHistoryCompanion(
+      query: Value(query),
+      searchedAt: Value(searchedAt),
+    );
+  }
+
+  factory SearchHistoryData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SearchHistoryData(
+      query: serializer.fromJson<String>(json['query']),
+      searchedAt: serializer.fromJson<DateTime>(json['searchedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'query': serializer.toJson<String>(query),
+      'searchedAt': serializer.toJson<DateTime>(searchedAt),
+    };
+  }
+
+  SearchHistoryData copyWith({String? query, DateTime? searchedAt}) =>
+      SearchHistoryData(
+        query: query ?? this.query,
+        searchedAt: searchedAt ?? this.searchedAt,
+      );
+  SearchHistoryData copyWithCompanion(SearchHistoryCompanion data) {
+    return SearchHistoryData(
+      query: data.query.present ? data.query.value : this.query,
+      searchedAt: data.searchedAt.present
+          ? data.searchedAt.value
+          : this.searchedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SearchHistoryData(')
+          ..write('query: $query, ')
+          ..write('searchedAt: $searchedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(query, searchedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SearchHistoryData &&
+          other.query == this.query &&
+          other.searchedAt == this.searchedAt);
+}
+
+class SearchHistoryCompanion extends UpdateCompanion<SearchHistoryData> {
+  final Value<String> query;
+  final Value<DateTime> searchedAt;
+  final Value<int> rowid;
+  const SearchHistoryCompanion({
+    this.query = const Value.absent(),
+    this.searchedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SearchHistoryCompanion.insert({
+    required String query,
+    required DateTime searchedAt,
+    this.rowid = const Value.absent(),
+  }) : query = Value(query),
+       searchedAt = Value(searchedAt);
+  static Insertable<SearchHistoryData> custom({
+    Expression<String>? query,
+    Expression<DateTime>? searchedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (query != null) 'query': query,
+      if (searchedAt != null) 'searched_at': searchedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SearchHistoryCompanion copyWith({
+    Value<String>? query,
+    Value<DateTime>? searchedAt,
+    Value<int>? rowid,
+  }) {
+    return SearchHistoryCompanion(
+      query: query ?? this.query,
+      searchedAt: searchedAt ?? this.searchedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (query.present) {
+      map['query'] = Variable<String>(query.value);
+    }
+    if (searchedAt.present) {
+      map['searched_at'] = Variable<DateTime>(searchedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SearchHistoryCompanion(')
+          ..write('query: $query, ')
+          ..write('searchedAt: $searchedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDb extends GeneratedDatabase {
   _$AppDb(QueryExecutor e) : super(e);
   $AppDbManager get managers => $AppDbManager(this);
@@ -6651,6 +7464,7 @@ abstract class _$AppDb extends GeneratedDatabase {
   late final $ComicDetailsCacheTable comicDetailsCache =
       $ComicDetailsCacheTable(this);
   late final $UpdateEntriesTable updateEntries = $UpdateEntriesTable(this);
+  late final $SearchHistoryTable searchHistory = $SearchHistoryTable(this);
   late final SourceKvDao sourceKvDao = SourceKvDao(this as AppDb);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
@@ -6668,6 +7482,7 @@ abstract class _$AppDb extends GeneratedDatabase {
     sourceKv,
     comicDetailsCache,
     updateEntries,
+    searchHistory,
   ];
 }
 
@@ -6684,12 +7499,18 @@ typedef $$LibraryComicsTableCreateCompanionBuilder =
       required List<String> tags,
       Value<String?> extra,
       Value<bool> isNsfw,
+      Value<bool> favorite,
       required DateTime dateAdded,
+      Value<String?> url,
+      Value<String?> language,
+      Value<String?> readingMode,
+      Value<String?> orientation,
       Value<DateTime?> lastReadAt,
       Value<String?> lastReadChapterId,
       Value<String?> lastReadChapterName,
       Value<int> lastReadPage,
       Value<DateTime?> lastUpdatedAt,
+      Value<DateTime?> latestChapterAt,
       Value<DateTime?> lastFetchedAt,
       Value<int> totalCount,
       Value<int> unreadCount,
@@ -6709,12 +7530,18 @@ typedef $$LibraryComicsTableUpdateCompanionBuilder =
       Value<List<String>> tags,
       Value<String?> extra,
       Value<bool> isNsfw,
+      Value<bool> favorite,
       Value<DateTime> dateAdded,
+      Value<String?> url,
+      Value<String?> language,
+      Value<String?> readingMode,
+      Value<String?> orientation,
       Value<DateTime?> lastReadAt,
       Value<String?> lastReadChapterId,
       Value<String?> lastReadChapterName,
       Value<int> lastReadPage,
       Value<DateTime?> lastUpdatedAt,
+      Value<DateTime?> latestChapterAt,
       Value<DateTime?> lastFetchedAt,
       Value<int> totalCount,
       Value<int> unreadCount,
@@ -6787,8 +7614,33 @@ class $$LibraryComicsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<bool> get favorite => $composableBuilder(
+    column: $table.favorite,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<DateTime> get dateAdded => $composableBuilder(
     column: $table.dateAdded,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get url => $composableBuilder(
+    column: $table.url,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get language => $composableBuilder(
+    column: $table.language,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get readingMode => $composableBuilder(
+    column: $table.readingMode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get orientation => $composableBuilder(
+    column: $table.orientation,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -6814,6 +7666,11 @@ class $$LibraryComicsTableFilterComposer
 
   ColumnFilters<DateTime> get lastUpdatedAt => $composableBuilder(
     column: $table.lastUpdatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get latestChapterAt => $composableBuilder(
+    column: $table.latestChapterAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -6902,8 +7759,33 @@ class $$LibraryComicsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get favorite => $composableBuilder(
+    column: $table.favorite,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get dateAdded => $composableBuilder(
     column: $table.dateAdded,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get url => $composableBuilder(
+    column: $table.url,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get language => $composableBuilder(
+    column: $table.language,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get readingMode => $composableBuilder(
+    column: $table.readingMode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get orientation => $composableBuilder(
+    column: $table.orientation,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -6929,6 +7811,11 @@ class $$LibraryComicsTableOrderingComposer
 
   ColumnOrderings<DateTime> get lastUpdatedAt => $composableBuilder(
     column: $table.lastUpdatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get latestChapterAt => $composableBuilder(
+    column: $table.latestChapterAt,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -6997,8 +7884,27 @@ class $$LibraryComicsTableAnnotationComposer
   GeneratedColumn<bool> get isNsfw =>
       $composableBuilder(column: $table.isNsfw, builder: (column) => column);
 
+  GeneratedColumn<bool> get favorite =>
+      $composableBuilder(column: $table.favorite, builder: (column) => column);
+
   GeneratedColumn<DateTime> get dateAdded =>
       $composableBuilder(column: $table.dateAdded, builder: (column) => column);
+
+  GeneratedColumn<String> get url =>
+      $composableBuilder(column: $table.url, builder: (column) => column);
+
+  GeneratedColumn<String> get language =>
+      $composableBuilder(column: $table.language, builder: (column) => column);
+
+  GeneratedColumn<String> get readingMode => $composableBuilder(
+    column: $table.readingMode,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get orientation => $composableBuilder(
+    column: $table.orientation,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<DateTime> get lastReadAt => $composableBuilder(
     column: $table.lastReadAt,
@@ -7022,6 +7928,11 @@ class $$LibraryComicsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get lastUpdatedAt => $composableBuilder(
     column: $table.lastUpdatedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get latestChapterAt => $composableBuilder(
+    column: $table.latestChapterAt,
     builder: (column) => column,
   );
 
@@ -7088,12 +7999,18 @@ class $$LibraryComicsTableTableManager
                 Value<List<String>> tags = const Value.absent(),
                 Value<String?> extra = const Value.absent(),
                 Value<bool> isNsfw = const Value.absent(),
+                Value<bool> favorite = const Value.absent(),
                 Value<DateTime> dateAdded = const Value.absent(),
+                Value<String?> url = const Value.absent(),
+                Value<String?> language = const Value.absent(),
+                Value<String?> readingMode = const Value.absent(),
+                Value<String?> orientation = const Value.absent(),
                 Value<DateTime?> lastReadAt = const Value.absent(),
                 Value<String?> lastReadChapterId = const Value.absent(),
                 Value<String?> lastReadChapterName = const Value.absent(),
                 Value<int> lastReadPage = const Value.absent(),
                 Value<DateTime?> lastUpdatedAt = const Value.absent(),
+                Value<DateTime?> latestChapterAt = const Value.absent(),
                 Value<DateTime?> lastFetchedAt = const Value.absent(),
                 Value<int> totalCount = const Value.absent(),
                 Value<int> unreadCount = const Value.absent(),
@@ -7111,12 +8028,18 @@ class $$LibraryComicsTableTableManager
                 tags: tags,
                 extra: extra,
                 isNsfw: isNsfw,
+                favorite: favorite,
                 dateAdded: dateAdded,
+                url: url,
+                language: language,
+                readingMode: readingMode,
+                orientation: orientation,
                 lastReadAt: lastReadAt,
                 lastReadChapterId: lastReadChapterId,
                 lastReadChapterName: lastReadChapterName,
                 lastReadPage: lastReadPage,
                 lastUpdatedAt: lastUpdatedAt,
+                latestChapterAt: latestChapterAt,
                 lastFetchedAt: lastFetchedAt,
                 totalCount: totalCount,
                 unreadCount: unreadCount,
@@ -7136,12 +8059,18 @@ class $$LibraryComicsTableTableManager
                 required List<String> tags,
                 Value<String?> extra = const Value.absent(),
                 Value<bool> isNsfw = const Value.absent(),
+                Value<bool> favorite = const Value.absent(),
                 required DateTime dateAdded,
+                Value<String?> url = const Value.absent(),
+                Value<String?> language = const Value.absent(),
+                Value<String?> readingMode = const Value.absent(),
+                Value<String?> orientation = const Value.absent(),
                 Value<DateTime?> lastReadAt = const Value.absent(),
                 Value<String?> lastReadChapterId = const Value.absent(),
                 Value<String?> lastReadChapterName = const Value.absent(),
                 Value<int> lastReadPage = const Value.absent(),
                 Value<DateTime?> lastUpdatedAt = const Value.absent(),
+                Value<DateTime?> latestChapterAt = const Value.absent(),
                 Value<DateTime?> lastFetchedAt = const Value.absent(),
                 Value<int> totalCount = const Value.absent(),
                 Value<int> unreadCount = const Value.absent(),
@@ -7159,12 +8088,18 @@ class $$LibraryComicsTableTableManager
                 tags: tags,
                 extra: extra,
                 isNsfw: isNsfw,
+                favorite: favorite,
                 dateAdded: dateAdded,
+                url: url,
+                language: language,
+                readingMode: readingMode,
+                orientation: orientation,
                 lastReadAt: lastReadAt,
                 lastReadChapterId: lastReadChapterId,
                 lastReadChapterName: lastReadChapterName,
                 lastReadPage: lastReadPage,
                 lastUpdatedAt: lastUpdatedAt,
+                latestChapterAt: latestChapterAt,
                 lastFetchedAt: lastFetchedAt,
                 totalCount: totalCount,
                 unreadCount: unreadCount,
@@ -7220,6 +8155,9 @@ typedef $$ChaptersTableCreateCompanionBuilder =
       Value<int?> pageCount,
       Value<DateTime?> publishedAt,
       Value<DateTime?> readAt,
+      Value<int> lastPageRead,
+      Value<DateTime?> fetchedAt,
+      Value<String?> externalUrl,
       Value<bool> bookmarked,
       Value<String> downloadState,
       Value<String?> extra,
@@ -7240,6 +8178,9 @@ typedef $$ChaptersTableUpdateCompanionBuilder =
       Value<int?> pageCount,
       Value<DateTime?> publishedAt,
       Value<DateTime?> readAt,
+      Value<int> lastPageRead,
+      Value<DateTime?> fetchedAt,
+      Value<String?> externalUrl,
       Value<bool> bookmarked,
       Value<String> downloadState,
       Value<String?> extra,
@@ -7316,6 +8257,21 @@ class $$ChaptersTableFilterComposer extends Composer<_$AppDb, $ChaptersTable> {
 
   ColumnFilters<DateTime> get readAt => $composableBuilder(
     column: $table.readAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get lastPageRead => $composableBuilder(
+    column: $table.lastPageRead,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get fetchedAt => $composableBuilder(
+    column: $table.fetchedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get externalUrl => $composableBuilder(
+    column: $table.externalUrl,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -7409,6 +8365,21 @@ class $$ChaptersTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get lastPageRead => $composableBuilder(
+    column: $table.lastPageRead,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get fetchedAt => $composableBuilder(
+    column: $table.fetchedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get externalUrl => $composableBuilder(
+    column: $table.externalUrl,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<bool> get bookmarked => $composableBuilder(
     column: $table.bookmarked,
     builder: (column) => ColumnOrderings(column),
@@ -7475,6 +8446,19 @@ class $$ChaptersTableAnnotationComposer
   GeneratedColumn<DateTime> get readAt =>
       $composableBuilder(column: $table.readAt, builder: (column) => column);
 
+  GeneratedColumn<int> get lastPageRead => $composableBuilder(
+    column: $table.lastPageRead,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get fetchedAt =>
+      $composableBuilder(column: $table.fetchedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get externalUrl => $composableBuilder(
+    column: $table.externalUrl,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<bool> get bookmarked => $composableBuilder(
     column: $table.bookmarked,
     builder: (column) => column,
@@ -7530,6 +8514,9 @@ class $$ChaptersTableTableManager
                 Value<int?> pageCount = const Value.absent(),
                 Value<DateTime?> publishedAt = const Value.absent(),
                 Value<DateTime?> readAt = const Value.absent(),
+                Value<int> lastPageRead = const Value.absent(),
+                Value<DateTime?> fetchedAt = const Value.absent(),
+                Value<String?> externalUrl = const Value.absent(),
                 Value<bool> bookmarked = const Value.absent(),
                 Value<String> downloadState = const Value.absent(),
                 Value<String?> extra = const Value.absent(),
@@ -7548,6 +8535,9 @@ class $$ChaptersTableTableManager
                 pageCount: pageCount,
                 publishedAt: publishedAt,
                 readAt: readAt,
+                lastPageRead: lastPageRead,
+                fetchedAt: fetchedAt,
+                externalUrl: externalUrl,
                 bookmarked: bookmarked,
                 downloadState: downloadState,
                 extra: extra,
@@ -7568,6 +8558,9 @@ class $$ChaptersTableTableManager
                 Value<int?> pageCount = const Value.absent(),
                 Value<DateTime?> publishedAt = const Value.absent(),
                 Value<DateTime?> readAt = const Value.absent(),
+                Value<int> lastPageRead = const Value.absent(),
+                Value<DateTime?> fetchedAt = const Value.absent(),
+                Value<String?> externalUrl = const Value.absent(),
                 Value<bool> bookmarked = const Value.absent(),
                 Value<String> downloadState = const Value.absent(),
                 Value<String?> extra = const Value.absent(),
@@ -7586,6 +8579,9 @@ class $$ChaptersTableTableManager
                 pageCount: pageCount,
                 publishedAt: publishedAt,
                 readAt: readAt,
+                lastPageRead: lastPageRead,
+                fetchedAt: fetchedAt,
+                externalUrl: externalUrl,
                 bookmarked: bookmarked,
                 downloadState: downloadState,
                 extra: extra,
@@ -8303,6 +9299,7 @@ typedef $$HistoryEntriesTableProcessedTableManager =
 typedef $$DownloadTasksTableCreateCompanionBuilder =
     DownloadTasksCompanion Function({
       required String id,
+      required String sourceId,
       required String comicId,
       required int sequence,
       required String chapterId,
@@ -8322,6 +9319,7 @@ typedef $$DownloadTasksTableCreateCompanionBuilder =
 typedef $$DownloadTasksTableUpdateCompanionBuilder =
     DownloadTasksCompanion Function({
       Value<String> id,
+      Value<String> sourceId,
       Value<String> comicId,
       Value<int> sequence,
       Value<String> chapterId,
@@ -8350,6 +9348,11 @@ class $$DownloadTasksTableFilterComposer
   });
   ColumnFilters<String> get id => $composableBuilder(
     column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sourceId => $composableBuilder(
+    column: $table.sourceId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -8438,6 +9441,11 @@ class $$DownloadTasksTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get sourceId => $composableBuilder(
+    column: $table.sourceId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get comicId => $composableBuilder(
     column: $table.comicId,
     builder: (column) => ColumnOrderings(column),
@@ -8520,6 +9528,9 @@ class $$DownloadTasksTableAnnotationComposer
   });
   GeneratedColumn<String> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get sourceId =>
+      $composableBuilder(column: $table.sourceId, builder: (column) => column);
 
   GeneratedColumn<String> get comicId =>
       $composableBuilder(column: $table.comicId, builder: (column) => column);
@@ -8606,6 +9617,7 @@ class $$DownloadTasksTableTableManager
           updateCompanionCallback:
               ({
                 Value<String> id = const Value.absent(),
+                Value<String> sourceId = const Value.absent(),
                 Value<String> comicId = const Value.absent(),
                 Value<int> sequence = const Value.absent(),
                 Value<String> chapterId = const Value.absent(),
@@ -8623,6 +9635,7 @@ class $$DownloadTasksTableTableManager
                 Value<int> rowid = const Value.absent(),
               }) => DownloadTasksCompanion(
                 id: id,
+                sourceId: sourceId,
                 comicId: comicId,
                 sequence: sequence,
                 chapterId: chapterId,
@@ -8642,6 +9655,7 @@ class $$DownloadTasksTableTableManager
           createCompanionCallback:
               ({
                 required String id,
+                required String sourceId,
                 required String comicId,
                 required int sequence,
                 required String chapterId,
@@ -8659,6 +9673,7 @@ class $$DownloadTasksTableTableManager
                 Value<int> rowid = const Value.absent(),
               }) => DownloadTasksCompanion.insert(
                 id: id,
+                sourceId: sourceId,
                 comicId: comicId,
                 sequence: sequence,
                 chapterId: chapterId,
@@ -8720,6 +9735,7 @@ typedef $$TrackItemsTableCreateCompanionBuilder =
       Value<String?> remoteUrl,
       Value<int> status,
       Value<double> progress,
+      Value<int?> remoteTotal,
       Value<int?> score,
       Value<bool> autoSync,
       Value<DateTime?> lastSyncedAt,
@@ -8736,6 +9752,7 @@ typedef $$TrackItemsTableUpdateCompanionBuilder =
       Value<String?> remoteUrl,
       Value<int> status,
       Value<double> progress,
+      Value<int?> remoteTotal,
       Value<int?> score,
       Value<bool> autoSync,
       Value<DateTime?> lastSyncedAt,
@@ -8793,6 +9810,11 @@ class $$TrackItemsTableFilterComposer
 
   ColumnFilters<double> get progress => $composableBuilder(
     column: $table.progress,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get remoteTotal => $composableBuilder(
+    column: $table.remoteTotal,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -8871,6 +9893,11 @@ class $$TrackItemsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get remoteTotal => $composableBuilder(
+    column: $table.remoteTotal,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get score => $composableBuilder(
     column: $table.score,
     builder: (column) => ColumnOrderings(column),
@@ -8932,6 +9959,11 @@ class $$TrackItemsTableAnnotationComposer
   GeneratedColumn<double> get progress =>
       $composableBuilder(column: $table.progress, builder: (column) => column);
 
+  GeneratedColumn<int> get remoteTotal => $composableBuilder(
+    column: $table.remoteTotal,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<int> get score =>
       $composableBuilder(column: $table.score, builder: (column) => column);
 
@@ -8984,6 +10016,7 @@ class $$TrackItemsTableTableManager
                 Value<String?> remoteUrl = const Value.absent(),
                 Value<int> status = const Value.absent(),
                 Value<double> progress = const Value.absent(),
+                Value<int?> remoteTotal = const Value.absent(),
                 Value<int?> score = const Value.absent(),
                 Value<bool> autoSync = const Value.absent(),
                 Value<DateTime?> lastSyncedAt = const Value.absent(),
@@ -8998,6 +10031,7 @@ class $$TrackItemsTableTableManager
                 remoteUrl: remoteUrl,
                 status: status,
                 progress: progress,
+                remoteTotal: remoteTotal,
                 score: score,
                 autoSync: autoSync,
                 lastSyncedAt: lastSyncedAt,
@@ -9014,6 +10048,7 @@ class $$TrackItemsTableTableManager
                 Value<String?> remoteUrl = const Value.absent(),
                 Value<int> status = const Value.absent(),
                 Value<double> progress = const Value.absent(),
+                Value<int?> remoteTotal = const Value.absent(),
                 Value<int?> score = const Value.absent(),
                 Value<bool> autoSync = const Value.absent(),
                 Value<DateTime?> lastSyncedAt = const Value.absent(),
@@ -9028,6 +10063,7 @@ class $$TrackItemsTableTableManager
                 remoteUrl: remoteUrl,
                 status: status,
                 progress: progress,
+                remoteTotal: remoteTotal,
                 score: score,
                 autoSync: autoSync,
                 lastSyncedAt: lastSyncedAt,
@@ -9983,6 +11019,160 @@ typedef $$UpdateEntriesTableProcessedTableManager =
       UpdateEntry,
       PrefetchHooks Function()
     >;
+typedef $$SearchHistoryTableCreateCompanionBuilder =
+    SearchHistoryCompanion Function({
+      required String query,
+      required DateTime searchedAt,
+      Value<int> rowid,
+    });
+typedef $$SearchHistoryTableUpdateCompanionBuilder =
+    SearchHistoryCompanion Function({
+      Value<String> query,
+      Value<DateTime> searchedAt,
+      Value<int> rowid,
+    });
+
+class $$SearchHistoryTableFilterComposer
+    extends Composer<_$AppDb, $SearchHistoryTable> {
+  $$SearchHistoryTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get query => $composableBuilder(
+    column: $table.query,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get searchedAt => $composableBuilder(
+    column: $table.searchedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$SearchHistoryTableOrderingComposer
+    extends Composer<_$AppDb, $SearchHistoryTable> {
+  $$SearchHistoryTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get query => $composableBuilder(
+    column: $table.query,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get searchedAt => $composableBuilder(
+    column: $table.searchedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SearchHistoryTableAnnotationComposer
+    extends Composer<_$AppDb, $SearchHistoryTable> {
+  $$SearchHistoryTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get query =>
+      $composableBuilder(column: $table.query, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get searchedAt => $composableBuilder(
+    column: $table.searchedAt,
+    builder: (column) => column,
+  );
+}
+
+class $$SearchHistoryTableTableManager
+    extends
+        RootTableManager<
+          _$AppDb,
+          $SearchHistoryTable,
+          SearchHistoryData,
+          $$SearchHistoryTableFilterComposer,
+          $$SearchHistoryTableOrderingComposer,
+          $$SearchHistoryTableAnnotationComposer,
+          $$SearchHistoryTableCreateCompanionBuilder,
+          $$SearchHistoryTableUpdateCompanionBuilder,
+          (
+            SearchHistoryData,
+            BaseReferences<_$AppDb, $SearchHistoryTable, SearchHistoryData>,
+          ),
+          SearchHistoryData,
+          PrefetchHooks Function()
+        > {
+  $$SearchHistoryTableTableManager(_$AppDb db, $SearchHistoryTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SearchHistoryTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SearchHistoryTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SearchHistoryTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> query = const Value.absent(),
+                Value<DateTime> searchedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SearchHistoryCompanion(
+                query: query,
+                searchedAt: searchedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String query,
+                required DateTime searchedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => SearchHistoryCompanion.insert(
+                query: query,
+                searchedAt: searchedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SearchHistoryTable, SearchHistoryData>(table),
+                  BaseReferences<
+                    _$AppDb,
+                    $SearchHistoryTable,
+                    SearchHistoryData
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SearchHistoryTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDb,
+      $SearchHistoryTable,
+      SearchHistoryData,
+      $$SearchHistoryTableFilterComposer,
+      $$SearchHistoryTableOrderingComposer,
+      $$SearchHistoryTableAnnotationComposer,
+      $$SearchHistoryTableCreateCompanionBuilder,
+      $$SearchHistoryTableUpdateCompanionBuilder,
+      (
+        SearchHistoryData,
+        BaseReferences<_$AppDb, $SearchHistoryTable, SearchHistoryData>,
+      ),
+      SearchHistoryData,
+      PrefetchHooks Function()
+    >;
 
 class $AppDbManager {
   final _$AppDb _db;
@@ -10009,4 +11199,6 @@ class $AppDbManager {
       $$ComicDetailsCacheTableTableManager(_db, _db.comicDetailsCache);
   $$UpdateEntriesTableTableManager get updateEntries =>
       $$UpdateEntriesTableTableManager(_db, _db.updateEntries);
+  $$SearchHistoryTableTableManager get searchHistory =>
+      $$SearchHistoryTableTableManager(_db, _db.searchHistory);
 }

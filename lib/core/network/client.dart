@@ -164,6 +164,18 @@ class AppHttpClient {
   final Map<String, Dio> _clients = <String, Dio>{};
   final Map<String, Future<Dio>> _pending = <String, Future<Dio>>{};
 
+  /// 每个源一个 Cookie 罐，网络请求和源脚本的 `Network.setCookies/getCookies` 共用同一个实例：
+  /// PersistCookieJar 自带内存缓存，两个实例各写各的会互相看不见。
+  final Map<String, PersistCookieJar> _jars = <String, PersistCookieJar>{};
+
+  PersistCookieJar cookieJarFor(String sourceId) => _jars.putIfAbsent(
+    sourceId,
+    () => PersistCookieJar(
+      storage: SourceCookieStorage(kv, sourceId),
+      persistSession: true,
+    ),
+  );
+
   /// 默认的浏览器 UA。不少站点会对非浏览器 UA 做限制。
   static const String defaultUserAgent =
       'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 '
@@ -171,15 +183,20 @@ class AppHttpClient {
 
   /// 取得某个源的客户端。[requestsPerSecond] 是该源的限速，
   /// 不传表示不限速（仅保留一个很小的间隔防止瞬间打满）。
+  ///
+  /// [limiterKey] 决定和谁共用限速器，默认是源本身。图片走单独的限速器：
+  /// 图片服务器和接口服务器通常不是同一台，不该互相占用名额。
   Future<Dio> clientFor(
     String sourceId, {
     double? requestsPerSecond,
     String? userAgent,
+    String? limiterKey,
   }) {
     final settings = _settings.value;
     final ua = userAgent ?? defaultUserAgent;
+    final limiter = limiterKey ?? sourceId;
     final cacheKey =
-        '$sourceId\u0000$ua\u0000${settings.requestTimeoutSeconds}'
+        '$sourceId\u0000$limiter\u0000$ua\u0000${settings.requestTimeoutSeconds}'
         '\u0000${settings.proxyMode.name}\u0000${settings.proxyHost}'
         '\u0000${settings.proxyPort}';
     final existing = _clients[cacheKey];
@@ -187,7 +204,7 @@ class AppHttpClient {
     // 并发请求同一个源时只创建一次。
     return _pending.putIfAbsent(cacheKey, () async {
       try {
-        final dio = await _create(sourceId, ua, requestsPerSecond);
+        final dio = await _create(sourceId, limiter, ua, requestsPerSecond);
         _clients[cacheKey] = dio;
         return dio;
       } finally {
@@ -198,6 +215,7 @@ class AppHttpClient {
 
   Future<Dio> _create(
     String sourceId,
+    String limiterKey,
     String userAgent,
     double? requestsPerSecond,
   ) async {
@@ -233,18 +251,11 @@ class AppHttpClient {
       },
     );
     dio.interceptors.add(_RecordingInterceptor(sourceId, requestLog, log));
-    dio.interceptors.add(
-      CookieManager(
-        PersistCookieJar(
-          storage: SourceCookieStorage(kv, sourceId),
-          persistSession: true,
-        ),
-      ),
-    );
+    dio.interceptors.add(CookieManager(cookieJarFor(sourceId)));
     dio.interceptors.add(
       _RateLimitInterceptor(
         _limiters.forSource(
-          sourceId,
+          limiterKey,
           requestsPerSecond: requestsPerSecond,
         ),
       ),
@@ -254,7 +265,7 @@ class AppHttpClient {
 
   /// 清空该源的全部 Cookie（退出登录时用）。
   Future<void> clearCookies(String sourceId) async {
-    await SourceCookieStorage(kv, sourceId).deleteAll(const <String>[]);
+    await cookieJarFor(sourceId).deleteAll();
     _clients.removeWhere((key, _) => key.startsWith('$sourceId\u0000'));
   }
 

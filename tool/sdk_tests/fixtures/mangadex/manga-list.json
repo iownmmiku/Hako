@@ -1,0 +1,433 @@
+{
+ "result": "ok",
+ "response": "collection",
+ "data": [
+  {
+   "id": "77bee52c-d2d6-44ad-a33a-1734c1fe696a",
+   "type": "manga",
+   "attributes": {
+    "title": {
+     "ja-ro": "Kage no Jitsuryokusha ni Naritakute!"
+    },
+    "altTitles": [
+     {
+      "en": "The Eminence in Shadow"
+     },
+     {
+      "ru": "Восхождение в тени"
+     },
+     {
+      "ja": "陰の実力者になりたくて！"
+     },
+     {
+      "ko": "숨은 실력자가 되고싶어서"
+     },
+     {
+      "uk": "Сходження у тіні"
+     },
+     {
+      "en": "I Want To Be The Eminence In Shadow!"
+     },
+     {
+      "en": "To Be a Power in the Shadows!"
+     },
+     {
+      "es-la": "La Eminencia en las Sombras"
+     },
+     {
+      "vi": "Ta Muốn Trở Thành Chúa Tể Bóng Tối!"
+     }
+    ],
+    "description": {
+     "en": "Just like how everyone adored heroes in their childhood, a certain young man adored those powers hidden in shadows. Ninj",
+     "zh": "中文简介"
+    },
+    "isLocked": true,
+    "links": {
+     "al": "106758",
+     "ap": "the-eminence-in-shadow",
+     "bl": "634375",
+     "bw": "series/212232/list",
+     "kt": "54238",
+     "mu": "ug5qy4o",
+     "nu": "to-be-a-power-in-the-shadows-ln",
+     "amz": "https://www.amazon.co.jp/dp/B07YCVDDB6",
+     "cdj": "https://www.cdjapan.co.jp/product/NEOBK-2511008",
+     "ebj": "https://ebookjapan.yahoo.co.jp/books/551817",
+     "mal": "119022",
+     "raw": "https://comic-walker.com/contents/detail/KDCW_KS04200967010000_68/",
+     "engtl": "https://yenpress.com/titles/9781975325183-the-eminence-in-shadow-vol-1-manga"
+    },
+    "officialLinks": null,
+    "originalLanguage": "ja",
+    "lastVolume": null,
+    "lastChapter": null,
+    "publicationDemographic": "shounen",
+    "status": "ongoing",
+    "year": 2018,
+    "contentRating": "safe",
+    "tags": [
+     {
+      "id": "0bc90acb-ccc1-44ca-a34a-b9f3a73259d0",
+      "type": "tag",
+      "attributes": {
+       "name": {
+        "en": "Reincarnation"
+       },
+       "description": {},
+       "group": "theme",
+       "version": 1
+      },
+      "relationships": []
+     },
+     {
+      "id": "391b0423-d847-456f-aff0-8b0cfc03066b",
+      "type": "tag",
+      "attributes": {
+       "name": {
+        "en": "Action"
+       },
+       "description": {},
+       "group": "genre",
+       "version": 1
+      },
+      "relationships": []
+     },
+     {
+      "id": "39730448-9a5f-48a2-85b0-a70db87b1233",
+      "type": "tag",
+      "attributes": {
+       "name": {
+        "en": "Demons"
+       },
+       "description": {},
+       "group": "theme",
+       "version": 1
+      },
+      "relationships": []
+     }
+    ],
+    "state": "published",
+    "chapterNumbersResetOnNewVolume": false,
+    "createdAt": "2019-09-25T19:52:08+00:00",
+    "updatedAt": "2026-06-06T22:58:25+00:00",
+    "version": 80,
+    "availableTranslatedLanguages": [
+     "hu",
+     "pl",
+     "uk",
+     "id",
+     "ru",
+     "vi",
+     "fr",
+     "zh-hk",
+     "es-la",
+     "pt-br",
+     "en",
+     "it",
+     "tr",
+     "ar",
+     "zh",
+     "et",
+     "de",
+     "fa"
+    ],
+    "latestUploadedChapter": "68e15bc8-5489-41c5-87a3-3c7eec62930d"
+   },
+   "relationships": [
+    {
+     "id": "a1746c35-50ed-4e6f-94c1-092b07440d59",
+     "type": "author"
+    },
+    {
+     "id": "c6c278e1-268b-4b7b-84ec-3289bd0c08f0",
+     "type": "author"
+    },
+    {
+     "id": "a1746c35-50ed-4e6f-94c1-092b07440d59",
+     "type": "artist"
+    },
+    {
+     "id": "a3f94384-b9bf-4c59-9968-3204b6eb5fd2",
+     "type": "cover_art",
+     "attributes": {
+      "description": "Volume 18 cover from BookLive",
+      "volume": "18",
+      "fileName": "6079dd31-838b-4d61-87c4-121f3ad19158.jpg",
+      "locale": "ja",
+      "createdAt": "2026-06-06T22:58:25+00:00",
+      "updatedAt": "2026-06-06T22:58:25+00:00",
+      "version": 1
+     }
+    },
+    {
+     "id": "4a9fb2f2-f1d7-455a-9250-fb8507745cd2",
+     "type": "manga",
+     "related": "doujinshi"
+    },
+    {
+     "id": "63f65509-4fd1-4476-9987-dd99d32b1764",
+     "type": "manga",
+     "related": "doujinshi"
+    },
+    {
+     "id": "91d928a1-7237-4d03-abc3-4b1440cc7d55",
+     "type": "manga",
+     "related": "side_story"
+    },
+    {
+     "id": "fc4eede2-4fc9-4fdc-8904-7ea7ae56d773",
+     "type": "manga",
+     "related": "spin_off"
+    }
+   ]
+  },
+  {
+   "id": "d86cf65b-5f6c-437d-a0af-19a31f94ec55",
+   "type": "manga",
+   "attributes": {
+    "title": {
+     "ja-ro": "Ijiranaide, Nagatoro-san"
+    },
+    "altTitles": [
+     {
+      "id": "Jangan goda aku, Nagatoro"
+     },
+     {
+      "es-la": "No te burles de mi, Nagatoro"
+     },
+     {
+      "fr": "Arrête de me chauffer, Nagatoro"
+     },
+     {
+      "ru": "Не издевайся, Нагаторо"
+     },
+     {
+      "ja": "イジらないで、長瀞さん"
+     },
+     {
+      "ko": "괴롭히지 말아요, 나가토로 양"
+     },
+     {
+      "de": "Neck mich nicht, Nagatoro-san"
+     },
+     {
+      "zh-hk": "不要欺負我，長瀞同學"
+     },
+     {
+      "th": "ยัยตัวแสบแอบน่ารัก นางาโทโระ"
+     },
+     {
+      "ar": "لا تلعبي معي يا آنسة ناغاتورو"
+     },
+     {
+      "it": "Non tormentarmi, Nagatoro!"
+     },
+     {
+      "fa": "اذیتم نکن، ناگاتورو سان"
+     },
+     {
+      "he": "אל תשתעשעי איתי, נאגאטורו"
+     },
+     {
+      "es-la": "No me Molestes, Nagatoro-san"
+     },
+     {
+      "en": "Don't Toy With Me, Miss Nagatoro!"
+     },
+     {
+      "uk": "Не дражни мене, Нагаторо-сан"
+     },
+     {
+      "cs": "Nehraj si se mnou Nagatoro"
+     },
+     {
+      "en": "Please Don't Bully Me, Nagatoro"
+     },
+     {
+      "es": "No me rayes, Nagatoro"
+     },
+     {
+      "pt-br": "Não Mexa Comigo, Nagatoro"
+     },
+     {
+      "pl": "Nie drocz się ze mną, Nagatoro!"
+     },
+     {
+      "vi": "Đừng bắt nạt anh nữa, Nagatoro!!!"
+     },
+     {
+      "vi": "Đừng chọc anh nữa mà, Nagatoro-san"
+     },
+     {
+      "tr": "Uğraşma Benimle Nagatoro-san"
+     }
+    ],
+    "description": {
+     "en": "Naoto Hachiouji —our spineless— MC (Known also as \"Senpai\") is a second-year high school student and a loner who spends ",
+     "zh": "中文简介"
+    },
+    "isLocked": false,
+    "links": {
+     "al": "100664",
+     "ap": "dont-toy-with-me-miss-nagatoro",
+     "bl": "60008664",
+     "bw": "series/155089",
+     "kt": "40324",
+     "mu": "0vvg24m",
+     "amz": "https://www.amazon.co.jp/-/en/dp/B07F7QD132",
+     "cdj": "https://www.cdjapan.co.jp/product/NEOBK-2958017",
+     "ebj": "https://ebookjapan.yahoo.co.jp/books/443422/",
+     "mal": "110737",
+     "raw": "https://pocket.shonenmagazine.com/episode/13932016480029136187",
+     "engtl": "https://kodansha.us/series/dont-toy-with-me-miss-nagatoro/"
+    },
+    "officialLinks": null,
+    "originalLanguage": "ja",
+    "lastVolume": "20",
+    "lastChapter": "154",
+    "publicationDemographic": "shounen",
+    "status": "completed",
+    "year": 2017,
+    "contentRating": "suggestive",
+    "tags": [
+     {
+      "id": "423e2eae-a7a2-4a8b-ac03-a8351462d71d",
+      "type": "tag",
+      "attributes": {
+       "name": {
+        "en": "Romance"
+       },
+       "description": {},
+       "group": "genre",
+       "version": 1
+      },
+      "relationships": []
+     },
+     {
+      "id": "4d32cc48-9f00-4cca-9b5a-a839f0764984",
+      "type": "tag",
+      "attributes": {
+       "name": {
+        "en": "Comedy"
+       },
+       "description": {},
+       "group": "genre",
+       "version": 1
+      },
+      "relationships": []
+     },
+     {
+      "id": "69964a64-2f90-4d33-beeb-f3ed2875eb4c",
+      "type": "tag",
+      "attributes": {
+       "name": {
+        "en": "Sports"
+       },
+       "description": {},
+       "group": "genre",
+       "version": 1
+      },
+      "relationships": []
+     }
+    ],
+    "state": "published",
+    "chapterNumbersResetOnNewVolume": false,
+    "createdAt": "2019-03-04T12:21:59+00:00",
+    "updatedAt": "2026-04-12T20:47:33+00:00",
+    "version": 361,
+    "availableTranslatedLanguages": [
+     "id",
+     "ru",
+     "es-la",
+     "pt-br",
+     "vi",
+     "fa",
+     "it",
+     "sr",
+     "en",
+     "cs",
+     "zh",
+     "tr",
+     "nl",
+     "uk",
+     "hu",
+     "es",
+     "pt"
+    ],
+    "latestUploadedChapter": "404eacf1-d523-4c49-8d37-e50e6df8dd6a"
+   },
+   "relationships": [
+    {
+     "id": "7e552c08-f7cf-4e0e-9723-409d749dd77c",
+     "type": "author"
+    },
+    {
+     "id": "7e552c08-f7cf-4e0e-9723-409d749dd77c",
+     "type": "artist"
+    },
+    {
+     "id": "f8e2f663-31a5-4c4b-86e6-d1e0514dfe19",
+     "type": "cover_art",
+     "attributes": {
+      "description": "Format: Digital\nImprint: Magazine Pocket Comics \nPublisher: Kodansha\nYear: 2018",
+      "volume": "20.1",
+      "fileName": "5e4a4e0e-b2a6-4e7e-8e6e-169a8d26c7a8.jpg",
+      "locale": "ja",
+      "createdAt": "2024-07-30T12:41:50+00:00",
+      "updatedAt": "2024-09-23T16:25:24+00:00",
+      "version": 2
+     }
+    },
+    {
+     "id": "1cf13b4c-fa1c-4832-a4ce-969d10c37a65",
+     "type": "manga",
+     "related": "doujinshi"
+    },
+    {
+     "id": "2a4bc9ec-2d70-428a-8b46-27f6218ed267",
+     "type": "manga",
+     "related": "side_story"
+    },
+    {
+     "id": "546668d6-b91a-4c4f-8391-29f3e7e5bd86",
+     "type": "manga",
+     "related": "doujinshi"
+    },
+    {
+     "id": "9c4dbf10-10c3-496d-95d4-53b6bd8eccd7",
+     "type": "manga",
+     "related": "doujinshi"
+    },
+    {
+     "id": "b20ad1dc-23df-427d-bc64-00db3051cb19",
+     "type": "manga",
+     "related": "doujinshi"
+    },
+    {
+     "id": "b775fa6f-a72e-444c-b78b-a21c370490df",
+     "type": "manga",
+     "related": "preserialization"
+    },
+    {
+     "id": "bd251d1a-0d27-454e-89c1-f2951fb03cee",
+     "type": "manga",
+     "related": "doujinshi"
+    },
+    {
+     "id": "df26bf01-110d-4b7c-9b7a-964ca39a784e",
+     "type": "manga",
+     "related": "colored"
+    },
+    {
+     "id": "e7913068-ddf7-4aa4-9be6-35c204efb27a",
+     "type": "manga",
+     "related": "doujinshi"
+    }
+   ]
+  }
+ ],
+ "limit": 3,
+ "offset": 0,
+ "total": 650
+}

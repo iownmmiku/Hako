@@ -1,0 +1,28 @@
+{
+ "id": 7157,
+ "type": 1,
+ "name": "ONE PIECE",
+ "name_cn": "海贼王",
+ "summary": "海贼王哥尔·D·罗杰在临死前说出的一句话，让全世界的人们奔向大海。",
+ "series": true,
+ "nsfw": false,
+ "locked": false,
+ "date": "1997-12-24",
+ "platform": "漫画",
+ "images": {"large": "https://lain.bgm.tv/pic/cover/l/a1/b2/7157_x.jpg", "common": "https://lain.bgm.tv/pic/cover/c/a1/b2/7157_x.jpg", "medium": "", "small": "", "grid": ""},
+ "infobox": [
+  {"key": "中文名", "value": "海贼王"},
+  {"key": "别名", "value": [{"v": "航海王"}, {"v": "One Piece"}]},
+  {"key": "作者", "value": "尾田荣一郎"},
+  {"key": "出版社", "value": [{"k": "日本", "v": "集英社"}, {"k": "中国大陆", "v": "浙江人民美术出版社"}]},
+  {"key": "连载杂志", "value": "週刊少年ジャンプ"},
+  {"key": "开始", "value": "1997-07-22"}
+ ],
+ "volumes": 110,
+ "eps": 1130,
+ "total_episodes": 0,
+ "rating": {"rank": 230, "total": 9876, "count": {"10": 1000}, "score": 8.1},
+ "collection": {"wish": 800, "collect": 4000, "doing": 6000, "on_hold": 900, "dropped": 300},
+ "meta_tags": ["漫画"],
+ "tags": [{"name": "漫画", "count": 3000}, {"name": "热血", "count": 1800}]
+}

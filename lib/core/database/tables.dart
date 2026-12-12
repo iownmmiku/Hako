@@ -23,7 +23,10 @@ class StringListConverter extends TypeConverter<List<String>, String> {
   String toSql(List<String> value) => jsonEncode(value);
 }
 
-/// 书架里的漫画。`id` 统一用 `<sourceId>/<comicId>`，全局唯一。
+/// 本地记录的漫画。`id` 统一用 `<sourceId>/<comicId>`，全局唯一。
+///
+/// 和 Mihon 一样，读过但没收藏的漫画也存在这里（[favorite] 为 false），
+/// 这样它的章节阅读进度、阅读器设置都有地方放；书架只显示 [favorite] 为 true 的。
 class LibraryComics extends Table {
   TextColumn get id => text()();
   TextColumn get sourceId => text()();
@@ -40,14 +43,34 @@ class LibraryComics extends Table {
   /// 源自定义的附加字段（JSON）。
   TextColumn get extra => text().nullable()();
   BoolColumn get isNsfw => boolean().withDefault(const Constant(false))();
+
+  /// 在书架里。
+  BoolColumn get favorite => boolean().withDefault(const Constant(false))();
+
+  /// 加入书架的时间（没收藏时是第一次记录的时间）。
   DateTimeColumn get dateAdded => dateTime()();
+
+  /// 源上的作品页面，可在浏览器里打开。
+  TextColumn get url => text().nullable()();
+
+  /// 章节的主要语言，用于书架上的语言徽标。
+  TextColumn get language => text().nullable()();
+
+  /// 这部漫画专用的阅读模式（`ReadingMode.name`），为空时跟随全局设置。
+  TextColumn get readingMode => text().nullable()();
+
+  /// 这部漫画专用的屏幕方向（`ReaderOrientation.name`），为空时跟随全局设置。
+  TextColumn get orientation => text().nullable()();
   DateTimeColumn get lastReadAt => dateTime().nullable()();
   TextColumn get lastReadChapterId => text().nullable()();
   TextColumn get lastReadChapterName => text().nullable()();
   IntColumn get lastReadPage => integer().withDefault(const Constant(0))();
 
-  /// 源上的最近更新时间。
+  /// 最近一次发现新章节的时间。
   DateTimeColumn get lastUpdatedAt => dateTime().nullable()();
+
+  /// 最新一话的发布时间。
+  DateTimeColumn get latestChapterAt => dateTime().nullable()();
 
   /// 最近一次拉取章节列表的时间。
   DateTimeColumn get lastFetchedAt => dateTime().nullable()();
@@ -79,7 +102,17 @@ class Chapters extends Table {
   TextColumn get url => text().nullable()();
   IntColumn get pageCount => integer().nullable()();
   DateTimeColumn get publishedAt => dateTime().nullable()();
+  /// 读完的时间；为空表示未读。
   DateTimeColumn get readAt => dateTime().nullable()();
+
+  /// 上次读到第几页（从 0 开始），用于“继续阅读”。
+  IntColumn get lastPageRead => integer().withDefault(const Constant(0))();
+
+  /// 第一次拉取到这一章的时间。
+  DateTimeColumn get fetchedAt => dateTime().nullable()();
+
+  /// 只能在外部站点阅读时的地址。
+  TextColumn get externalUrl => text().nullable()();
   BoolColumn get bookmarked => boolean().withDefault(const Constant(false))();
 
   /// none / downloaded。
@@ -127,9 +160,12 @@ class HistoryEntries extends Table {
   Set<Column> get primaryKey => <Column>{comicId};
 }
 
-/// 下载队列。`id` 是章节 id。
+/// 下载队列。`id` 是章节 id（`<sourceId>/<comicId>/<chapterId>`）。
 class DownloadTasks extends Table {
   TextColumn get id => text()();
+  TextColumn get sourceId => text()();
+
+  /// 漫画在本地的 id（`<sourceId>/<comicId>`）。
   TextColumn get comicId => text()();
 
   /// 入队顺序，越小的越先下载。
@@ -170,13 +206,18 @@ class TrackItems extends Table {
   /// 追踪源自己定义的状态编号。
   IntColumn get status => integer().withDefault(const Constant(0))();
   RealColumn get progress => real().withDefault(const Constant(0))();
+
+  /// 远端条目的总话数；不知道时为空。
+  IntColumn get remoteTotal => integer().nullable()();
   IntColumn get score => integer().nullable()();
   BoolColumn get autoSync => boolean().withDefault(const Constant(true))();
   DateTimeColumn get lastSyncedAt => dateTime().nullable()();
   DateTimeColumn get createdAt => dateTime()();
 
   @override
-  Set<Column> get primaryKey => <Column>{id};
+  List<Set<Column>> get uniqueKeys => <Set<Column>>[
+    <Column>{comicId, trackerId},
+  ];
 }
 
 /// 已安装的内容源。
@@ -236,4 +277,13 @@ class UpdateEntries extends Table {
 
   @override
   Set<Column> get primaryKey => <Column>{chapterId};
+}
+
+/// 搜索历史，最近的在前。
+class SearchHistory extends Table {
+  TextColumn get query => text()();
+  DateTimeColumn get searchedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => <Column>{query};
 }

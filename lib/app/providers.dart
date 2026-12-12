@@ -1,6 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/database/app_db.dart';
+import '../core/database/daos/activity_dao.dart';
+import '../core/database/daos/library_dao.dart';
+import '../core/database/daos/track_dao.dart';
 import '../core/database/daos/source_kv_dao.dart';
 import '../core/image/image_cache.dart';
 import '../core/log/logger.dart';
@@ -8,6 +11,7 @@ import '../core/network/client.dart';
 import '../core/network/proxy.dart';
 import '../core/network/rate_limiter.dart';
 import '../core/paths.dart';
+import '../core/platform/system_bridge.dart';
 import '../core/storage/settings.dart';
 import '../core/storage/settings_store.dart';
 
@@ -58,6 +62,23 @@ final Provider<AppDb> appDbProvider = Provider<AppDb>((ref) {
 
 final Provider<SourceKvDao> sourceKvDaoProvider = Provider<SourceKvDao>(
   (ref) => ref.watch(appDbProvider).sourceKvDao,
+);
+
+final Provider<LibraryDao> libraryDaoProvider = Provider<LibraryDao>(
+  (ref) => LibraryDao(ref.watch(appDbProvider)),
+);
+
+final Provider<ActivityDao> activityDaoProvider = Provider<ActivityDao>(
+  (ref) => ActivityDao(ref.watch(appDbProvider)),
+);
+
+final Provider<TrackDao> trackDaoProvider = Provider<TrackDao>(
+  (ref) => TrackDao(ref.watch(appDbProvider)),
+);
+
+/// 原生小功能（选文件、存文件、常亮屏……），测试里可以换成假的。
+final Provider<SystemBridge> systemBridgeProvider = Provider<SystemBridge>(
+  (ref) => const SystemBridge(),
 );
 
 final Provider<RateLimiterRegistry> rateLimitersProvider =

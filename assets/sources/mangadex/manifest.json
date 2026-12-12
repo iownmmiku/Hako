@@ -1,0 +1,14 @@
+{
+  "id": "mangadex",
+  "name": "MangaDex",
+  "version": "0.1.0",
+  "minAppVersion": "0.1.0",
+  "author": "MangaFlow",
+  "lang": "multi",
+  "description": "多语言漫画站，有大量中文汉化。可浏览、搜索、阅读。",
+  "website": "https://mangadex.org",
+  "nsfw": false,
+  "capabilities": ["explore", "search", "read"],
+  "rateLimit": 4,
+  "userAgent": "MangaFlow/0.1.0"
+}

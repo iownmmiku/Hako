@@ -67,6 +67,18 @@ enum TapZoneLayout {
 /// 翻页模式下的页面过渡动画。
 enum PageTransition { none, fade, slide }
 
+/// 阅读时的屏幕方向。
+enum ReaderOrientation { free, portrait, landscape }
+
+/// 书架筛选的三态：不管 / 只看 / 排除。
+enum TriState {
+  ignore,
+  include,
+  exclude;
+
+  TriState get next => TriState.values[(index + 1) % TriState.values.length];
+}
+
 /// 全局设置。纯 Dart 对象，整体存成一个 JSON 字符串。
 class AppSettings {
   const AppSettings({
@@ -84,7 +96,15 @@ class AppSettings {
     this.showContinueReadingButton = true,
     this.showCategoryTabs = true,
     this.showCategoryItemCount = false,
+    this.defaultLibrarySort = LibrarySort.dateAdded,
+    this.defaultLibrarySortAscending = false,
+    this.filterDownloaded = TriState.ignore,
+    this.filterUnread = TriState.ignore,
+    this.filterStarted = TriState.ignore,
+    this.filterCompleted = TriState.ignore,
+    this.filterTracked = TriState.ignore,
     this.readingMode = ReadingMode.webtoon,
+    this.readerOrientation = ReaderOrientation.free,
     this.readerScaleType = ReaderScaleType.fitWidth,
     this.cropBordersPaged = true,
     this.cropBordersWebtoon = false,
@@ -140,8 +160,18 @@ class AppSettings {
   final bool showCategoryTabs;
   final bool showCategoryItemCount;
 
+  /// “默认”收藏夹（没放进任何收藏夹的漫画）的排序。其他收藏夹的排序存在收藏夹表里。
+  final LibrarySort defaultLibrarySort;
+  final bool defaultLibrarySortAscending;
+  final TriState filterDownloaded;
+  final TriState filterUnread;
+  final TriState filterStarted;
+  final TriState filterCompleted;
+  final TriState filterTracked;
+
   // —— 阅读器 ——
   final ReadingMode readingMode;
+  final ReaderOrientation readerOrientation;
   final ReaderScaleType readerScaleType;
   final bool cropBordersPaged;
   final bool cropBordersWebtoon;
@@ -215,10 +245,29 @@ class AppSettings {
         json['showCategoryItemCount'],
         d.showCategoryItemCount,
       ),
+      defaultLibrarySort: _enumValue(
+        json['defaultLibrarySort'],
+        LibrarySort.values,
+        d.defaultLibrarySort,
+      ),
+      defaultLibrarySortAscending: _bool(
+        json['defaultLibrarySortAscending'],
+        d.defaultLibrarySortAscending,
+      ),
+      filterDownloaded: _enumValue(json['filterDownloaded'], TriState.values, d.filterDownloaded),
+      filterUnread: _enumValue(json['filterUnread'], TriState.values, d.filterUnread),
+      filterStarted: _enumValue(json['filterStarted'], TriState.values, d.filterStarted),
+      filterCompleted: _enumValue(json['filterCompleted'], TriState.values, d.filterCompleted),
+      filterTracked: _enumValue(json['filterTracked'], TriState.values, d.filterTracked),
       readingMode: _enumValue(
         json['readingMode'],
         ReadingMode.values,
         d.readingMode,
+      ),
+      readerOrientation: _enumValue(
+        json['readerOrientation'],
+        ReaderOrientation.values,
+        d.readerOrientation,
       ),
       readerScaleType: _enumValue(
         json['readerScaleType'],
@@ -332,7 +381,15 @@ class AppSettings {
     'showContinueReadingButton': showContinueReadingButton,
     'showCategoryTabs': showCategoryTabs,
     'showCategoryItemCount': showCategoryItemCount,
+    'defaultLibrarySort': defaultLibrarySort.name,
+    'defaultLibrarySortAscending': defaultLibrarySortAscending,
+    'filterDownloaded': filterDownloaded.name,
+    'filterUnread': filterUnread.name,
+    'filterStarted': filterStarted.name,
+    'filterCompleted': filterCompleted.name,
+    'filterTracked': filterTracked.name,
     'readingMode': readingMode.name,
+    'readerOrientation': readerOrientation.name,
     'readerScaleType': readerScaleType.name,
     'cropBordersPaged': cropBordersPaged,
     'cropBordersWebtoon': cropBordersWebtoon,
@@ -392,7 +449,15 @@ class AppSettings {
     bool? showContinueReadingButton,
     bool? showCategoryTabs,
     bool? showCategoryItemCount,
+    LibrarySort? defaultLibrarySort,
+    bool? defaultLibrarySortAscending,
+    TriState? filterDownloaded,
+    TriState? filterUnread,
+    TriState? filterStarted,
+    TriState? filterCompleted,
+    TriState? filterTracked,
     ReadingMode? readingMode,
+    ReaderOrientation? readerOrientation,
     ReaderScaleType? readerScaleType,
     bool? cropBordersPaged,
     bool? cropBordersWebtoon,
@@ -442,7 +507,15 @@ class AppSettings {
       showCategoryTabs: showCategoryTabs ?? this.showCategoryTabs,
       showCategoryItemCount:
           showCategoryItemCount ?? this.showCategoryItemCount,
+      defaultLibrarySort: defaultLibrarySort ?? this.defaultLibrarySort,
+      defaultLibrarySortAscending: defaultLibrarySortAscending ?? this.defaultLibrarySortAscending,
+      filterDownloaded: filterDownloaded ?? this.filterDownloaded,
+      filterUnread: filterUnread ?? this.filterUnread,
+      filterStarted: filterStarted ?? this.filterStarted,
+      filterCompleted: filterCompleted ?? this.filterCompleted,
+      filterTracked: filterTracked ?? this.filterTracked,
       readingMode: readingMode ?? this.readingMode,
+      readerOrientation: readerOrientation ?? this.readerOrientation,
       readerScaleType: readerScaleType ?? this.readerScaleType,
       cropBordersPaged: cropBordersPaged ?? this.cropBordersPaged,
       cropBordersWebtoon: cropBordersWebtoon ?? this.cropBordersWebtoon,

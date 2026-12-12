@@ -42,6 +42,9 @@ class ImageCacheService {
   /// 单张图片的大小上限，防止异常响应把磁盘写满。
   static const int maxImageBytes = 80 * 1024 * 1024;
 
+  /// 每个源下载图片的限速。图片服务器一般比接口宽松，但也不能无限制地并发。
+  static const double imageRequestsPerSecond = 12;
+
   /// 两次清理之间的最小间隔。
   static const Duration _enforceInterval = Duration(minutes: 1);
 
@@ -86,7 +89,11 @@ class ImageCacheService {
       await _deleteQuietly(file);
     }
 
-    final dio = await http.clientFor(request.sourceId);
+    final dio = await http.clientFor(
+      request.sourceId,
+      limiterKey: '${request.sourceId}#images',
+      requestsPerSecond: imageRequestsPerSecond,
+    );
     await file.parent.create(recursive: true);
     final temp = File('${file.path}.part');
     final stopwatch = Stopwatch()..start();

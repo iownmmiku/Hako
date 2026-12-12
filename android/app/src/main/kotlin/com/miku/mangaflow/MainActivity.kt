@@ -1,17 +1,42 @@
 package com.miku.mangaflow
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
 import android.net.ConnectivityManager
+import android.net.Uri
+import android.provider.OpenableColumns
+import android.view.WindowManager
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
+import java.io.File
+import java.util.concurrent.Executors
 
+/**
+ * 应用自己的原生通道 `mangaflow/system`：读系统代理、选文件、存文件、打开网页、屏幕常亮、
+ * 判断是否计流量网络。对应 Dart 侧的 SystemBridge 和 MethodChannelSystemProxyReader。
+ */
 class MainActivity : FlutterActivity() {
+    private val io = Executors.newSingleThreadExecutor()
+    private var pendingPick: MethodChannel.Result? = null
+    private var pendingSave: MethodChannel.Result? = null
+    private var pendingSavePath: String? = null
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "mangaflow/system")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "getProxy" -> result.success(readSystemProxy())
+                    "isUnmetered" -> result.success(isUnmetered())
+                    "setKeepScreenOn" -> {
+                        setKeepScreenOn(call.argument<Boolean>("on") == true)
+                        result.success(null)
+                    }
+                    "openUrl" -> result.success(openUrl(call.argument<String>("url")))
+                    "pickFile" -> pickFile(call, result)
+                    "saveFile" -> saveFile(call, result)
                     else -> result.notImplemented()
                 }
             }
@@ -26,5 +51,151 @@ class MainActivity : FlutterActivity() {
             "port" to proxy.port,
             "pacUrl" to proxy.pacFileUrl?.toString(),
         )
+    }
+
+    private fun isUnmetered(): Boolean? {
+        val manager = getSystemService(CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return null
+        if (manager.activeNetwork == null) return false
+        return !manager.isActiveNetworkMetered
+    }
+
+    private fun setKeepScreenOn(on: Boolean) {
+        runOnUiThread {
+            if (on) {
+                window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            } else {
+                window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            }
+        }
+    }
+
+    private fun openUrl(url: String?): Boolean {
+        if (url.isNullOrBlank()) return false
+        return try {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            true
+        } catch (error: ActivityNotFoundException) {
+            false
+        }
+    }
+
+    // ─────────────── 选文件 / 存文件（系统文件选择器，不需要存储权限） ───────────────
+
+    private fun pickFile(call: MethodCall, result: MethodChannel.Result) {
+        if (pendingPick != null) {
+            result.error("busy", "已经有一个文件选择器打开着", null)
+            return
+        }
+        val types = call.argument<List<String>>("mimeTypes") ?: emptyList()
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = if (types.size == 1) types[0] else "*/*"
+            if (types.size > 1) putExtra(Intent.EXTRA_MIME_TYPES, types.toTypedArray())
+        }
+        pendingPick = result
+        try {
+            @Suppress("DEPRECATION")
+            startActivityForResult(intent, REQUEST_PICK)
+        } catch (error: ActivityNotFoundException) {
+            pendingPick = null
+            result.error("unavailable", "系统里没有文件选择器", null)
+        }
+    }
+
+    private fun saveFile(call: MethodCall, result: MethodChannel.Result) {
+        if (pendingSave != null) {
+            result.error("busy", "已经有一个保存对话框打开着", null)
+            return
+        }
+        val path = call.argument<String>("path")
+        if (path == null || !File(path).exists()) {
+            result.error("missing", "要保存的文件不存在", null)
+            return
+        }
+        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = call.argument<String>("mimeType") ?: "application/octet-stream"
+            putExtra(Intent.EXTRA_TITLE, call.argument<String>("name") ?: File(path).name)
+        }
+        pendingSave = result
+        pendingSavePath = path
+        try {
+            @Suppress("DEPRECATION")
+            startActivityForResult(intent, REQUEST_SAVE)
+        } catch (error: ActivityNotFoundException) {
+            pendingSave = null
+            pendingSavePath = null
+            result.error("unavailable", "系统里没有文件保存器", null)
+        }
+    }
+
+    @Deprecated("FlutterActivity 不是 ComponentActivity，只能用这个回调")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        @Suppress("DEPRECATION")
+        super.onActivityResult(requestCode, resultCode, data)
+        val uri = if (resultCode == RESULT_OK) data?.data else null
+        when (requestCode) {
+            REQUEST_PICK -> {
+                val result = pendingPick ?: return
+                pendingPick = null
+                if (uri == null) {
+                    result.success(null)
+                    return
+                }
+                io.execute {
+                    try {
+                        val target = File(cacheDir, "picked").apply { mkdirs() }
+                        val file = File(target, displayName(uri) ?: "picked.bin")
+                        contentResolver.openInputStream(uri)?.use { input ->
+                            file.outputStream().use { output -> input.copyTo(output) }
+                        } ?: throw IllegalStateException("打不开选中的文件")
+                        runOnUiThread { result.success(file.absolutePath) }
+                    } catch (error: Exception) {
+                        runOnUiThread { result.error("io", error.message, null) }
+                    }
+                }
+            }
+            REQUEST_SAVE -> {
+                val result = pendingSave ?: return
+                val path = pendingSavePath
+                pendingSave = null
+                pendingSavePath = null
+                if (uri == null || path == null) {
+                    result.success(false)
+                    return
+                }
+                io.execute {
+                    try {
+                        contentResolver.openOutputStream(uri)?.use { output ->
+                            File(path).inputStream().use { input -> input.copyTo(output) }
+                        } ?: throw IllegalStateException("打不开保存位置")
+                        runOnUiThread { result.success(true) }
+                    } catch (error: Exception) {
+                        runOnUiThread { result.error("io", error.message, null) }
+                    }
+                }
+            }
+        }
+    }
+
+    /// 选中文件的显示名，只保留安全的字符。
+    private fun displayName(uri: Uri): String? {
+        contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+            if (cursor.moveToFirst()) {
+                val name = cursor.getString(0) ?: return null
+                return name.replace(Regex("[^A-Za-z0-9._\\-\\u4e00-\\u9fa5]"), "_")
+            }
+        }
+        return null
+    }
+
+    override fun onDestroy() {
+        io.shutdown()
+        super.onDestroy()
+    }
+
+    companion object {
+        private const val REQUEST_PICK = 4101
+        private const val REQUEST_SAVE = 4102
     }
 }

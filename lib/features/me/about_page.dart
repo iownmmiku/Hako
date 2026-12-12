@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/app_info.dart';
+
 /// 关于页：应用信息、致谢和免责声明。
 class AboutPage extends StatelessWidget {
   const AboutPage({super.key});
@@ -40,7 +42,7 @@ class AboutPage extends StatelessWidget {
           const SizedBox(height: 4),
           Center(
             child: Text(
-              '开发版 · 一款自由的漫画阅读器',
+              'v$appVersion 开发版 · 一款自由的漫画阅读器',
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: scheme.onSurfaceVariant,
               ),

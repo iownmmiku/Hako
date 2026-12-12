@@ -1,0 +1,31 @@
+{
+ "total": 41,
+ "limit": 20,
+ "offset": 0,
+ "data": [
+  {
+   "id": 7157,
+   "type": 1,
+   "name": "ONE PIECE",
+   "name_cn": "海贼王",
+   "summary": "海贼王哥尔·D·罗杰在临死前说出的一句话，让全世界的人们奔向大海。",
+   "date": "1997-12-24",
+   "platform": "漫画",
+   "images": {"large": "https://lain.bgm.tv/pic/cover/l/a1/b2/7157_x.jpg", "common": "https://lain.bgm.tv/pic/cover/c/a1/b2/7157_x.jpg", "medium": "https://lain.bgm.tv/pic/cover/m/a1/b2/7157_x.jpg", "small": "https://lain.bgm.tv/pic/cover/s/a1/b2/7157_x.jpg", "grid": "https://lain.bgm.tv/pic/cover/g/a1/b2/7157_x.jpg"},
+   "rating": {"rank": 230, "total": 9876, "score": 8.1},
+   "tags": [{"name": "漫画", "count": 3000}, {"name": "尾田荣一郎", "count": 2500}, {"name": "热血", "count": 1800}],
+   "nsfw": false
+  },
+  {
+   "id": 1234,
+   "type": 1,
+   "name": "スパイファミリー",
+   "name_cn": "",
+   "summary": "",
+   "images": {"large": "", "common": "", "medium": "", "small": "", "grid": ""},
+   "rating": {"rank": 0, "total": 0, "score": 0},
+   "tags": [],
+   "nsfw": false
+  }
+ ]
+}

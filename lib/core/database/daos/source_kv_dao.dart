@@ -22,6 +22,18 @@ class SourceKvDao extends DatabaseAccessor<AppDb> with _$SourceKvDaoMixin {
     return row?.value;
   }
 
+  /// 某个源下所有以 [prefix] 开头的键值，键里去掉了前缀。[prefix] 里不能含 LIKE 通配符。
+  Future<Map<String, String>> readWithPrefix(String sourceId, String prefix) async {
+    final rows = await (select(sourceKv)
+          ..where(
+            (tbl) => tbl.sourceId.equals(sourceId) & tbl.key.like('$prefix%'),
+          ))
+        .get();
+    return <String, String>{
+      for (final row in rows) row.key.substring(prefix.length): row.value,
+    };
+  }
+
   Future<void> write(String sourceId, String key, String value) {
     return into(sourceKv).insertOnConflictUpdate(
       SourceKvCompanion.insert(
