@@ -107,6 +107,9 @@ class SourceHost {
         return 'true';
       case 'getCookies':
         return jsonEncode(<String, Object?>{'cookies': await _getCookies(message)});
+      case 'setImageHeaders':
+        await _setImageHeaders(message);
+        return 'true';
       default:
         throw UnsupportedError('未知的桥请求：$op');
     }
@@ -146,9 +149,77 @@ class SourceHost {
   Future<void> saveAccount(Object? data) async {
     if (data == null) {
       await kv.remove(sourceId, accountKey);
+      // 图片请求头多半是登录凭据，退出登录时一并清掉。
+      await kv.remove(sourceId, imageHeadersKey);
     } else {
       await kv.write(sourceId, accountKey, jsonEncode(data));
     }
+  }
+
+  // ─────────────── 图片请求头 ───────────────
+
+  static const String imageHeadersKey = 'image:headers';
+  static const int maxImageHeaderPrefixes = 8;
+
+  /// 封面和图片不经过脚本，需要鉴权的源（如自建的 Komga）用它登记请求头：
+  /// 地址以 prefix 开头的图片请求都带上这些头。headers 为空表示取消登记。
+  Future<void> _setImageHeaders(Map<String, dynamic> message) async {
+    final uri = Uri.tryParse('${message['prefix'] ?? ''}');
+    if (uri == null || !(uri.isScheme('http') || uri.isScheme('https')) || uri.host.isEmpty) {
+      throw ArgumentError('setImageHeaders 的 prefix 必须是 http(s) 地址');
+    }
+    final prefix = normalizeImagePrefix(uri);
+    final all = decodeImageHeaders(await kv.read(sourceId, imageHeadersKey));
+    final headers = message['headers'];
+    if (headers is Map && headers.isNotEmpty) {
+      all[prefix] = <String, String>{
+        for (final entry in headers.entries)
+          if (entry.value != null) '${entry.key}': '${entry.value}',
+      };
+    } else {
+      all.remove(prefix);
+    }
+    if (all.length > maxImageHeaderPrefixes) {
+      throw ArgumentError('图片请求头最多登记 $maxImageHeaderPrefixes 个地址前缀');
+    }
+    if (all.isEmpty) {
+      await kv.remove(sourceId, imageHeadersKey);
+    } else {
+      await kv.write(sourceId, imageHeadersKey, jsonEncode(all));
+    }
+  }
+
+  /// 前缀统一以 `/` 结尾，`https://a.com` 就不会误配到 `https://a.com.evil.net`。
+  static String normalizeImagePrefix(Uri uri) {
+    final text = uri.removeFragment().toString();
+    return uri.path.isEmpty ? '$text/' : text;
+  }
+
+  static Map<String, Map<String, String>> decodeImageHeaders(String? raw) {
+    if (raw == null) return <String, Map<String, String>>{};
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map) return <String, Map<String, String>>{};
+      return <String, Map<String, String>>{
+        for (final entry in decoded.entries)
+          if (entry.value is Map)
+            '${entry.key}': <String, String>{
+              for (final header in (entry.value as Map).entries) '${header.key}': '${header.value}',
+            },
+      };
+    } on FormatException {
+      return <String, Map<String, String>>{};
+    }
+  }
+
+  /// [url] 应带的图片请求头：匹配最长的前缀，没有匹配返回空表。
+  static Map<String, String> imageHeadersFor(String? raw, String url) {
+    final all = decodeImageHeaders(raw);
+    String? best;
+    for (final prefix in all.keys) {
+      if (url.startsWith(prefix) && (best == null || prefix.length > best.length)) best = prefix;
+    }
+    return best == null ? const <String, String>{} : all[best]!;
   }
 
   // ─────────────── 网络 ───────────────

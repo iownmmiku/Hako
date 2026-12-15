@@ -2,8 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mangaflow/source/engine/flutter_js_engine.dart';
-import 'package:mangaflow/source/engine/js_engine.dart';
+import 'package:hako/source/engine/flutter_js_engine.dart';
+import 'package:hako/source/engine/js_engine.dart';
 
 import '../../support/native_engine.dart';
 
@@ -39,7 +39,7 @@ void main() {
       )..eval(_sourceError);
       engine.eval(r'''
         globalThis.ask = async function (payload) {
-          return JSON.parse(await globalThis.__mf_bridge(JSON.stringify(payload)));
+          return JSON.parse(await globalThis.__hako_bridge(JSON.stringify(payload)));
         };
       ''');
       return engine;
@@ -47,6 +47,20 @@ void main() {
 
     setUp(() => warnings = []);
     tearDown(() => engine.dispose());
+
+    test('旧脚本仍能通过兼容别名调用同一座桥', () async {
+      engine = create((op) async => jsonEncode(op));
+      final result = await engine.evalJson(_json(r'''
+        const reply = await __mf_bridge(JSON.stringify({ op: 'legacy' }));
+        return JSON.stringify([
+          JSON.parse(reply),
+          __mf_bridge === __hako_bridge,
+          __mf_host_send === __hako_host_send,
+          __mf_host_settle === __hako_host_settle
+        ]);
+      '''));
+      expect(result, <Object>['legacy', true, true, true]);
+    });
 
     test('桥请求异步办完后结果能回到脚本', () async {
       final seen = <String>[];

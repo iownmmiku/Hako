@@ -1,14 +1,14 @@
 {
   "id": "bangumi",
   "name": "Bangumi 番组计划",
-  "version": "0.1.0",
+  "version": "0.3.3",
   "minAppVersion": "0.1.0",
-  "author": "MangaFlow",
+  "author": "Hako",
   "lang": "zh",
-  "description": "漫画条目目录与追踪：浏览排行、查看评分简介，同步收藏状态和阅读进度。没有漫画正文。",
+  "description": "动画、漫画与小说目录，提供评分分布、短评、长评、讨论、收藏及进度同步。",
   "website": "https://bgm.tv",
   "nsfw": false,
   "capabilities": ["explore", "search", "tracking", "login"],
   "rateLimit": 2,
-  "userAgent": "MangaFlow/0.1.0 (Android manga reader)"
+  "userAgent": "Hako/0.1.0 (Android media app)"
 }

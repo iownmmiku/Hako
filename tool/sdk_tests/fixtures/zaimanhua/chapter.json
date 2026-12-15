@@ -1,0 +1,24 @@
+{
+ "errno": 0,
+ "errmsg": "",
+ "data": {
+  "data": {
+   "chapter_id": 77290,
+   "comic_id": 20844,
+   "title": "第307话",
+   "chapter_order": 349,
+   "direction": 2,
+   "page_url": [
+    "https://images.zaimanhua.com/img/chapterpic%2F2983%2F102476%2F1.jpg?sign=da3d85ac18f28a672ee2af73a9224512&t=1797128337",
+    "https://images.zaimanhua.com/img/chapterpic%2F2983%2F102476%2F2.jpg?sign=c1a1724e1e7403fb7f9ea547a9ce9d18&t=1797128337"
+   ],
+   "picnum": 2,
+   "page_url_hd": [
+    "https://images.zaimanhua.com/img/chapterpic%2F2983%2F102476%2F1.jpg?sign=da3d85ac18f28a672ee2af73a9224512&t=1797128337",
+    "https://images.zaimanhua.com/img/chapterpic%2F2983%2F102476%2F2.jpg?sign=c1a1724e1e7403fb7f9ea547a9ce9d18&t=1797128337"
+   ],
+   "comment_count": 3,
+   "canRead": true
+  }
+ }
+}

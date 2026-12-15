@@ -1,0 +1,13 @@
+{
+  "id": "manwaba",
+  "name": "漫蛙",
+  "version": "0.1.0",
+  "minAppVersion": "0.1.0",
+  "author": "Hako",
+  "lang": "zh",
+  "description": "国产与韩漫为主，含大量成人向作品，国内可直连。站点经常换域名，打不开时到源设置里改域名。",
+  "website": "https://www.manwacs.cc",
+  "nsfw": true,
+  "capabilities": ["explore", "search", "read"],
+  "rateLimit": 3
+}

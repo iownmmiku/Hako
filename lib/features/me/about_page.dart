@@ -1,6 +1,17 @@
+import 'package:flutter/foundation.dart' show LicenseEntryWithLineBreaks, LicenseRegistry;
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_info.dart';
+
+/// 打包进安卓原生代码的第三方库。Flutter 的许可页只会自动列出 Dart 包，这些要自己登记。
+void registerNativeLicenses() {
+  LicenseRegistry.addLicense(() async* {
+    for (final name in <String>['libtorrent4j', 'libtorrent']) {
+      yield LicenseEntryWithLineBreaks(<String>[name], await rootBundle.loadString('assets/licenses/$name.txt'));
+    }
+  });
+}
 
 /// 关于页：应用信息、致谢和免责声明。
 class AboutPage extends StatelessWidget {
@@ -33,7 +44,7 @@ class AboutPage extends StatelessWidget {
           const SizedBox(height: 16),
           Center(
             child: Text(
-              'MangaFlow',
+              '次元匣 Hako',
               style: theme.textTheme.headlineSmall?.copyWith(
                 color: scheme.onSurface,
               ),
@@ -42,7 +53,7 @@ class AboutPage extends StatelessWidget {
           const SizedBox(height: 4),
           Center(
             child: Text(
-              'v$appVersion 开发版 · 一款自由的漫画阅读器',
+              'v$appVersion 开发版 · 漫画、番剧、小说与视频',
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: scheme.onSurfaceVariant,
               ),
@@ -57,7 +68,7 @@ class AboutPage extends StatelessWidget {
           const SizedBox(height: 24),
           const _SectionTitle('免责声明'),
           const Text(
-            'MangaFlow 本身不提供任何漫画内容，所有条目与图片均来自你自行启用的内容源。'
+            '次元匣不提供漫画、小说或视频资源。在线内容来自你选择的内容源或第三方平台。'
             '请遵守所在地区法律与各站点的使用条款，并支持正版。',
           ),
           const SizedBox(height: 24),
@@ -68,7 +79,7 @@ class AboutPage extends StatelessWidget {
             trailing: const Icon(Icons.chevron_right),
             onTap: () => showLicensePage(
               context: context,
-              applicationName: 'MangaFlow',
+              applicationName: '次元匣',
               applicationIcon: Icon(
                 Icons.auto_stories_rounded,
                 size: 40,

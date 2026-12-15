@@ -1,0 +1,112 @@
+{
+  "schemaVersion": 2,
+  "name": "内置番剧源",
+  "description": "随应用附带的网页源和 RSS 源：嘀嗒影视、MiFun、动漫花园 RSS。站点可能改版或换域名，失效时可在番剧源页单独关掉或删除整份订阅。",
+  "mediaSources": [
+    {
+      "factoryId": "webselector",
+      "version": 2,
+      "arguments": {
+        "name": "嘀嗒影视",
+        "description": "",
+        "iconUrl": "https://www.didahd.xyz/template/mytheme/statics/img/favicon.ico",
+        "searchConfig": {
+          "searchUrl": "https://www.didahd.xyz/search/-------------.html?wd={keyword}&submit=",
+          "searchUseOnlyFirstWord": true,
+          "subjectFormatId": "a",
+          "selectorSubjectFormatA": {
+            "selectLists": ".myui-vodlist__media h4 > a",
+            "preferShorterName": true
+          },
+          "channelFormatId": "index-grouped",
+          "selectorChannelFormatFlattened": {
+            "selectChannelNames": ".nav-tabs a[href^=#playlist]",
+            "matchChannelName": "(.*超清.*)",
+            "selectEpisodeLists": ".myui-content__list",
+            "selectEpisodesFromList": "a",
+            "selectEpisodeLinksFromList": "",
+            "matchEpisodeSortFromName": "第\\s*(?<ep>.+)\\s*[话集]"
+          },
+          "matchVideo": {
+            "enableNestedUrl": true,
+            "matchNestedUrl": "$^",
+            "matchVideoUrl": "(^http(s)?:\\/\\/(?!.*http).+\\.(mp4|m3u8|flv|mkv))|(url=(?<v>http(s)?:\\/\\/.+\\.(mp4|m3u8|flv|mkv)))|(^http(s)?:\\/\\/(?!.*http).+(sign\\.bytetos|sign\\.byteimg|mcloud\\.139|cloudflarestorage|tos-cn)\\.com(?!.*\\.ts).+(-expires|-signature))|((bilivideo|akamaized|szbdyd)\\.com(?!.*\\.ts))|(\\/video\\/tos\\/)|(\\/video\\/.*mime_type=video)",
+            "cookies": "quality=1080",
+            "addHeadersToVideo": {
+              "referer": ""
+            }
+          }
+        },
+        "tier": 1,
+        "channelTiers": {
+          "超清G": 1,
+          "超清A": 6,
+          "超清B": 6,
+          "超清C": 6,
+          "超清E": 6,
+          "超清K": 6
+        }
+      }
+    },
+    {
+      "factoryId": "web-selector",
+      "version": 2,
+      "arguments": {
+        "name": "MiFun",
+        "description": "",
+        "iconUrl": "https://ugc.hitv.com/1/230324151010E2CA349174CE432E9353E29DE5C0EQ0NF/sVoWeL0.png?mxtheme/images/favicon.png",
+        "searchConfig": {
+          "searchUrl": "https://ios.mifun.org/vodsearch/?wd={keyword}",
+          "searchUseOnlyFirstWord": true,
+          "subjectFormatId": "a",
+          "selectorSubjectFormatA": {
+            "selectLists": ".hl-item-content > .hl-item-title > a",
+            "preferShorterName": true
+          },
+          "channelFormatId": "index-grouped",
+          "selectorChannelFormatFlattened": {
+            "selectChannelNames": ".hl-rb-tips span.hl-text-site",
+            "matchChannelName": "",
+            "selectEpisodeLists": ".hl-tabs-box .hl-list-wrap",
+            "selectEpisodesFromList": "a[href*='/vodplay/']",
+            "selectEpisodeLinksFromList": "",
+            "matchEpisodeSortFromName": "第\\s*(?<ep>.+)\\s*[话集]"
+          },
+          "matchVideo": {
+            "enableNestedUrl": true,
+            "matchNestedUrl": "$^",
+            "matchVideoUrl": "(^https?:\\/\\/(?![^?#]*8dec8bbde0eeabec88da37ecaecf295c)[^?#]+\\.(mp4|m3u8)(\\?[^#]*)?$)|(^http(s)?:\\/\\/(?!.*http).+(sign\\.bytetos|sign\\.byteimg|mcloud\\.139|cloudflarestorage|tos-cn)\\.com(?!.*\\.ts).+(-expires|-signature))|((bilivideo|akamaized|szbdyd)\\.com(?!.*\\.ts))|(\\/video\\/tos\\/)|(\\/video\\/.*mime_type=video)",
+            "cookies": "quality=1080",
+            "addHeadersToVideo": {
+              "referer": ""
+            }
+          }
+        },
+        "tier": 2,
+        "channelTiers": {
+          "特快云": 1,
+          "畅享云": 1,
+          "极速云": 1,
+          "无限云": 1,
+          "快看云": 6,
+          "柚子云": 6,
+          "非凡云": 6
+        }
+      }
+    },
+    {
+      "factoryId": "rss",
+      "version": 1,
+      "arguments": {
+        "name": "动漫花园 RSS",
+        "description": "动漫花园资源网的 RSS，按关键词搜字幕组发布的种子",
+        "iconUrl": "",
+        "searchConfig": {
+          "searchUrl": "https://share.dmhy.org/topics/rss/rss.xml?keyword={keyword}",
+          "filterByEpisodeSort": true,
+          "filterBySubjectName": true
+        }
+      }
+    }
+  ]
+}

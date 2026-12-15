@@ -2,8 +2,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mangaflow/source/engine/flutter_js_engine.dart';
-import 'package:mangaflow/source/engine/source_runtime.dart';
+import 'package:hako/source/engine/flutter_js_engine.dart';
+import 'package:hako/source/engine/source_runtime.dart';
 
 import '../../support/native_engine.dart';
 

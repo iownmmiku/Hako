@@ -28,7 +28,7 @@ class AppPaths {
 
   /// 测试或诊断时用到一个全新的临时目录树。
   static Future<AppPaths> temporary() async {
-    final root = await Directory.systemTemp.createTemp('mangaflow_test_');
+    final root = await Directory.systemTemp.createTemp('hako_test_');
     return AppPaths(
       support: Directory(p.join(root.path, 'support')),
       cache: Directory(p.join(root.path, 'cache')),
@@ -36,7 +36,13 @@ class AppPaths {
     );
   }
 
-  File get database => File(p.join(support.path, 'mangaflow.db'));
+  File get database => File(p.join(support.path, 'hako.db'));
+
+  Directory get autoBackups => _sub(support, 'auto-backups');
+
+  File get dailyOff => File(p.join(support.path, 'daily.off'));
+
+  File get legacySnapshot => File(p.join(support.path, 'daily.db'));
 
   Directory get logs => _sub(support, 'logs');
 

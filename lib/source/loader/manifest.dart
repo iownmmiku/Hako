@@ -22,6 +22,7 @@ class SourceManifest {
     this.description,
     this.website,
     this.nsfw = false,
+    this.enabledByDefault = true,
     this.capabilities = const <String>[],
     this.rateLimit,
     this.userAgent,
@@ -81,6 +82,7 @@ class SourceManifest {
       description: optional('description'),
       website: optional('website'),
       nsfw: json['nsfw'] == true,
+      enabledByDefault: json['enabledByDefault'] != false,
       capabilities: <String>[
         if (json['capabilities'] case final List<Object?> list)
           for (final item in list)
@@ -103,6 +105,10 @@ class SourceManifest {
   final String? description;
   final String? website;
   final bool nsfw;
+
+  /// 首次安装时是否启用。要先填服务器地址才能用的源（如 Komga）设成 false，免得空着占探索页。
+  /// 成人内容源不论这里怎么写都默认停用。
+  final bool enabledByDefault;
 
   /// explore / search / category / read / tracking / login。
   final List<String> capabilities;

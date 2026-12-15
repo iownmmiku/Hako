@@ -52,15 +52,15 @@ enum ReadingMode {
 /// 翻页模式下图片的缩放方式。
 enum ReaderScaleType { fitWidth, fitScreen, original }
 
-/// 点击屏幕翻页的区域布局。
+/// 点击屏幕翻页的区域布局（把屏幕分成 3×3 九宫格来描述）。
 enum TapZoneLayout {
-  /// 左右两大块 + 中间一小块：左=上一页，右=下一页，中间=菜单。
+  /// L 形：上面一行和左中格是上一页，右中格和下面一行是下一页，正中是菜单。
   lShape,
 
-  /// 只有屏幕左右边缘可翻页，其余区域都是菜单。
+  /// 只有左右两条窄边能翻页（左=上一页，右=下一页），其余区域都是菜单。
   edge,
 
-  /// 左半屏=上一页，右半屏=下一页。
+  /// 左三分之一=上一页，右三分之一=下一页，中间一列=菜单。
   leftRight,
 }
 
@@ -83,7 +83,7 @@ enum TriState {
 class AppSettings {
   const AppSettings({
     this.themeMode = AppThemeMode.system,
-    this.useDynamicColor = true,
+    this.useDynamicColor = false,
     this.seedColorValue,
     this.showNsfw = false,
     this.blurNsfwCovers = true,
@@ -123,7 +123,7 @@ class AppSettings {
     this.skipReadChapters = false,
     this.webtoonSidePadding = 0,
     this.confirmAtChapterEnd = true,
-    this.proxyMode = ProxyModeSetting.direct,
+    this.proxyMode = ProxyModeSetting.system,
     this.proxyHost = '',
     this.proxyPort = 0,
     this.requestTimeoutSeconds = 30,

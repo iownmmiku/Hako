@@ -1,0 +1,49 @@
+{
+ "errno": 0,
+ "errmsg": "",
+ "data": {
+  "list": [
+   {
+    "id": 20844,
+    "comic_id": 0,
+    "islong": 0,
+    "authors": "剧象漫画",
+    "copyright": 1,
+    "cover": "https://images.zaimanhua.com/img/webpic/7/1002475871439187470.jpg",
+    "hot_hits": 452229,
+    "last_name": "第307话",
+    "status": "连载中",
+    "title": "我家大师兄脑子有坑",
+    "types": "搞笑/仙侠/颜艺",
+    "alias_name": "我的大师兄脑袋有坑",
+    "comic_py": "wojiadashixiongnaoziyoukeng",
+    "last_update_chapter_name": "第307话",
+    "last_update_chapter_id": 0,
+    "last_updatetime": 0,
+    "last_update_volumn": ""
+   },
+   {
+    "id": 55749,
+    "comic_id": 0,
+    "islong": 0,
+    "authors": "空地大乃/色意しのぶ",
+    "copyright": 0,
+    "cover": "https://images.zaimanhua.com/webpic/19/lingmolidezuiqiangdaxianzhe23703.jpg",
+    "hot_hits": 70783,
+    "last_name": "第39话",
+    "status": "连载中",
+    "title": "零魔力的最强大贤者",
+    "types": "冒险,魔法,轻小说",
+    "alias_name": "零魔力的最強大賢者",
+    "comic_py": "lingmolidezuiqiangdaxianzhe",
+    "last_update_chapter_name": "第39话",
+    "last_update_chapter_id": 0,
+    "last_updatetime": 0,
+    "last_update_volumn": ""
+   }
+  ],
+  "page": 1,
+  "size": 20,
+  "total": 3449
+ }
+}

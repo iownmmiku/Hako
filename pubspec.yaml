@@ -1,12 +1,15 @@
-name: mangaflow
-description: "MangaFlow manga reader"
+name: hako
+description: "Hako 次元匣：漫画、番剧、小说阅读与追番"
 publish_to: 'none'
-version: 0.1.0+1
+version: 0.1.1+2
 
 environment:
   sdk: ^3.12.2
 
 dependencies:
+  html: ^0.15.6
+  xml: ^6.6.1
+  sqlite3: ^3.5.2
   archive: ^3.6.1
   cookie_jar: ^4.0.9
   crypto: ^3.0.8
@@ -34,6 +37,18 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
+    - assets/licenses/
+    - assets/media/
     - assets/source_sdk/
     - assets/sources/mangadex/
+    - assets/sources/zaimanhua/
+    - assets/sources/dongmanmanhua/
+    - assets/sources/dm5/
+    - assets/sources/kkk/
+    - assets/sources/weebcentral/
+    - assets/sources/flamecomics/
+    - assets/sources/manwaba/
+    - assets/sources/komga/
+    - assets/sources/lanraragi/
     - assets/sources/bangumi/
+

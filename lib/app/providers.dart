@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/database/app_db.dart';
@@ -14,6 +16,7 @@ import '../core/paths.dart';
 import '../core/platform/system_bridge.dart';
 import '../core/storage/settings.dart';
 import '../core/storage/settings_store.dart';
+import '../source/host/source_host.dart';
 
 /// 应用目录。启动时通过 `overrideWithValue` 注入。
 final Provider<AppPaths> appPathsProvider = Provider<AppPaths>((ref) {
@@ -96,6 +99,7 @@ final Provider<ProxyResolver> proxyResolverProvider = Provider<ProxyResolver>(
 final Provider<AppHttpClient> appHttpProvider = Provider<AppHttpClient>((
   ref,
 ) {
+  final db = ref.watch(appDbProvider);
   final client = AppHttpClient(
     settings: ref.watch(settingsStoreProvider),
     kv: ref.watch(sourceKvDaoProvider),
@@ -103,6 +107,12 @@ final Provider<AppHttpClient> appHttpProvider = Provider<AppHttpClient>((
     requestLog: ref.watch(requestLogProvider),
     limiters: ref.watch(rateLimitersProvider),
     proxyResolver: ref.watch(proxyResolverProvider),
+    sourceUserAgent: (sourceId) async {
+      final row = await (db.select(db.installedSources)..where((t) => t.id.equals(sourceId))).getSingleOrNull();
+      if (row == null) return null;
+      final manifest = jsonDecode(row.manifest);
+      return manifest is Map && manifest['userAgent'] is String ? manifest['userAgent'] as String : null;
+    },
   );
   ref.onDispose(client.dispose);
   return client;
@@ -111,10 +121,13 @@ final Provider<AppHttpClient> appHttpProvider = Provider<AppHttpClient>((
 /// 图片磁盘缓存。
 final Provider<ImageCacheService> imageCacheProvider =
     Provider<ImageCacheService>((ref) {
+      final kv = ref.watch(sourceKvDaoProvider);
       final cache = ImageCacheService(
         directory: ref.watch(appPathsProvider).images,
         http: ref.watch(appHttpProvider),
         log: ref.watch(loggerProvider),
+        sourceHeaders: (sourceId, url) async =>
+            SourceHost.imageHeadersFor(await kv.read(sourceId, SourceHost.imageHeadersKey), url),
         maxBytes: ref.watch(
           settingsProvider.select(
             (settings) => settings.imageCacheLimitMB * 1024 * 1024,

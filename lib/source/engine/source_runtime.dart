@@ -201,7 +201,7 @@ class SourceRuntime {
     return '''
 (async function () {
   try {
-    var value = await globalThis.__mf.$method(...${jsonEncode(args)});
+    var value = await globalThis.__hako.$method(...${jsonEncode(args)});
     return JSON.stringify({ ok: true, value: value === undefined ? null : value });
   } catch (error) {
     var info = error && typeof error === 'object' ? error : { message: String(error) };

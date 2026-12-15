@@ -1,0 +1,29 @@
+{
+ "code": 200,
+ "msg": "Success",
+ "data": {
+  "list": [
+   {
+    "title": "人类行为矫正教育 (完整版)",
+    "pic": "https://52.128.238.250:5367/en_images/20254/cover/968.jpg",
+    "author": "절세미소년",
+    "tagUp": 1,
+    "intro": "示例简介",
+    "tags": "韩漫,19r,完整版,执著攻",
+    "status": 0,
+    "url": "/comic/968"
+   },
+   {
+    "title": "示例作品 (完整版)",
+    "pic": "https://52.128.238.250:5367/en_images/20254/cover/167.jpg",
+    "author": "밥솥,타조알,두고",
+    "tagUp": 3,
+    "intro": "示例简介",
+    "tags": "韩漫,19r,完整版,小说改编",
+    "status": 0,
+    "url": "/comic/167"
+   }
+  ],
+  "total": 1076
+ }
+}

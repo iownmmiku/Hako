@@ -1,0 +1,123 @@
+{
+ "errno": 0,
+ "errmsg": "",
+ "data": {
+  "data": {
+   "current_user_score": 0,
+   "id": 20844,
+   "title": "我家大师兄脑子有坑",
+   "aliasName": "我的大师兄脑袋有坑",
+   "realName": "",
+   "direction": 2,
+   "islong": 1,
+   "is_dmzj": 0,
+   "cover": "https://images.zaimanhua.com/img/webpic/7/1002475871439187470.jpg",
+   "description": "主角穿越到修真世界之后，发现自己不是主角设定！这不就坑爹了吗？打怪升级不重要了！活下去才是问题啊！",
+   "last_updatetime": 1536829243,
+   "last_update_chapter_name": "第307话",
+   "copyright": 1,
+   "first_letter": "w",
+   "comic_py": "wojiadashixiongnaoziyoukeng",
+   "hidden": 2,
+   "hot_num": 683359,
+   "hit_num": 1931983,
+   "uid": 0,
+   "is_lock": 0,
+   "last_update_chapter_id": 77290,
+   "types": [
+    {
+     "tag_id": 6437,
+     "tag_name": "颜艺",
+     "tag_py": "yanyi"
+    },
+    {
+     "tag_id": 7568,
+     "tag_name": "搞笑",
+     "tag_py": "gaoxiao"
+    },
+    {
+     "tag_id": 7900,
+     "tag_name": "仙侠",
+     "tag_py": "xianxia"
+    }
+   ],
+   "status": [
+    {
+     "tag_id": 2309,
+     "tag_name": "连载中",
+     "tag_py": "lianzaizhong"
+    }
+   ],
+   "authors": [
+    {
+     "tag_id": 9904,
+     "tag_name": "剧象漫画",
+     "tag_py": "juxiangmanhua"
+    }
+   ],
+   "subscribe_num": 4597,
+   "chapters": [
+    {
+     "title": "连载",
+     "data": [
+      {
+       "chapter_id": 77290,
+       "chapter_title": "307话",
+       "chapter_name": "第307话",
+       "updatetime": 1536829243,
+       "filesize": 227607,
+       "chapter_order": 349,
+       "is_fee": false,
+       "canRead": true,
+       "volumn_id": 999
+      },
+      {
+       "chapter_id": 77289,
+       "chapter_title": "306话",
+       "chapter_name": "第306话",
+       "updatetime": 1536829165,
+       "filesize": 309464,
+       "chapter_order": 348,
+       "is_fee": false,
+       "canRead": true,
+       "volumn_id": 999
+      },
+      {
+       "chapter_id": 77288,
+       "chapter_title": "305话",
+       "chapter_name": "第305话",
+       "updatetime": 1536829127,
+       "filesize": 235754,
+       "chapter_order": 347,
+       "is_fee": false,
+       "canRead": true,
+       "volumn_id": 999
+      }
+     ]
+    }
+   ],
+   "is_need_login": 0,
+   "url_links": [],
+   "isHideChapter": 0,
+   "dh_url_links": [],
+   "corner_mark": "",
+   "is_fee": 0,
+   "canRead": true,
+   "comicNotice": "",
+   "authorNotice": ""
+  },
+  "readingRecord": {
+   "type_name": "",
+   "uid": 0,
+   "source": 0,
+   "biz_id": 0,
+   "chapter_id": 0,
+   "viewing_time": 0,
+   "record": 0,
+   "volume_id": 0,
+   "total_num": 0,
+   "chapter_name": "",
+   "volume_name": ""
+  }
+ }
+}

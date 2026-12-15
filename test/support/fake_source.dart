@@ -1,8 +1,8 @@
-import 'package:mangaflow/source/api/manga_source.dart';
-import 'package:mangaflow/source/api/models.dart';
-import 'package:mangaflow/source/api/source_spec.dart';
-import 'package:mangaflow/source/engine/source_runtime.dart';
-import 'package:mangaflow/source/loader/manifest.dart';
+import 'package:hako/source/api/manga_source.dart';
+import 'package:hako/source/api/models.dart';
+import 'package:hako/source/api/source_spec.dart';
+import 'package:hako/source/engine/source_runtime.dart';
+import 'package:hako/source/loader/manifest.dart';
 
 /// 纯 Dart 的假内容源：数据都在内存里，调用会被记下来，方便断言。
 class FakeSource implements MangaSource {

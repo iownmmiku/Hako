@@ -1,0 +1,13 @@
+{
+  "id": "dongmanmanhua",
+  "name": "咚漫",
+  "version": "0.1.0",
+  "minAppVersion": "0.1.0",
+  "author": "Hako",
+  "lang": "zh",
+  "description": "LINE 旗下咚漫的简体中文站，正版条漫，每日更新，免费章节可直接阅读，国内可直连。",
+  "website": "https://www.dongmanmanhua.cn",
+  "nsfw": false,
+  "capabilities": ["explore", "search", "read"],
+  "rateLimit": 3
+}

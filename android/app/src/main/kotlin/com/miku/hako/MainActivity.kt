@@ -1,7 +1,11 @@
-package com.miku.mangaflow
+package com.miku.hako
 
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.BitmapRegionDecoder
+import android.graphics.Rect
 import android.net.ConnectivityManager
 import android.net.Uri
 import android.provider.OpenableColumns
@@ -11,10 +15,11 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
+import java.nio.ByteBuffer
 import java.util.concurrent.Executors
 
 /**
- * 应用自己的原生通道 `mangaflow/system`：读系统代理、选文件、存文件、打开网页、屏幕常亮、
+ * 应用自己的原生通道 `hako/system`：读系统代理、选文件、存文件、打开网页、屏幕常亮、
  * 判断是否计流量网络。对应 Dart 侧的 SystemBridge 和 MethodChannelSystemProxyReader。
  */
 class MainActivity : FlutterActivity() {
@@ -25,7 +30,7 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "mangaflow/system")
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "hako/system")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "getProxy" -> result.success(readSystemProxy())
@@ -34,12 +39,70 @@ class MainActivity : FlutterActivity() {
                         setKeepScreenOn(call.argument<Boolean>("on") == true)
                         result.success(null)
                     }
+                    "openMedia" -> {
+                        val media = Intent(this, MediaActivity::class.java)
+                            .putExtra("url", call.argument<String>("url"))
+                            .putExtra("mode", call.argument<String>("mode"))
+                        val alternatives=call.argument<Map<String,String>>("alternatives").orEmpty()
+                        media.putStringArrayListExtra("platforms",ArrayList(alternatives.keys))
+                        media.putStringArrayListExtra("links",ArrayList(alternatives.values))
+                        call.argument<String>("subjectId")?.let { media.putExtra("subject", it) }
+                        call.argument<String>("subjectTitle")?.let { media.putExtra("subjectTitle", it) }
+                        call.argument<Int>("firstEpisode")?.let { media.putExtra("firstEpisode", it) }
+                        call.argument<Map<String, String>>("headers")?.let { media.putExtra("headers", HashMap(it)) }
+                        call.argument<List<String>>("keys")?.let { media.putStringArrayListExtra("keys", ArrayList(it)) }
+                        call.argument<List<Int>>("episodes")?.let { media.putIntegerArrayListExtra("episodes", ArrayList(it)) }
+                        // 网页源的视频匹配规则：matchVideo、matchNested、userAgent、cookies。
+                        call.argument<Map<String, String>>("sniff")?.filterKeys { it in SNIFF_KEYS }?.forEach { (key, value) -> media.putExtra(key, value) }
+                        result.success(runCatching { startActivity(media); true }.getOrDefault(false))
+                    }
+                    "takeWatchEvents" -> result.success(WatchEvents.take(this))
                     "openUrl" -> result.success(openUrl(call.argument<String>("url")))
                     "pickFile" -> pickFile(call, result)
+                    "readImageRegion" -> io.execute {
+                        try {
+                            result.success(readImageRegion(call))
+                        } catch (error: Exception) {
+                            result.error("image_region", error.message, null)
+                        }
+                    }
                     "saveFile" -> saveFile(call, result)
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    /// 只解码所需的行。解码、缩放和大块数据回传都在后台串行执行。
+    @Suppress("DEPRECATION")
+    private fun readImageRegion(call: MethodCall): ByteArray {
+        val path = requireNotNull(call.argument<String>("path"))
+        val top = requireNotNull(call.argument<Int>("top"))
+        val bottom = requireNotNull(call.argument<Int>("bottom"))
+        val width = requireNotNull(call.argument<Int>("width"))
+        val height = requireNotNull(call.argument<Int>("height"))
+        val decoder = requireNotNull(BitmapRegionDecoder.newInstance(path, false))
+        try {
+            val options = BitmapFactory.Options().apply {
+                inPreferredConfig = Bitmap.Config.ARGB_8888
+                inSampleSize = Integer.highestOneBit((decoder.width / width).coerceAtLeast(1))
+            }
+            val area = Rect(0, top, decoder.width, bottom)
+            val region = requireNotNull(decoder.decodeRegion(area, options))
+            try {
+                val scaled = Bitmap.createScaledBitmap(region, width, height, true)
+                try {
+                    val pixels = ByteArray(width * height * 4)
+                    scaled.copyPixelsToBuffer(ByteBuffer.wrap(pixels))
+                    return pixels
+                } finally {
+                    if (scaled !== region) scaled.recycle()
+                }
+            } finally {
+                region.recycle()
+            }
+        } finally {
+            decoder.recycle()
+        }
     }
 
     /// 读取系统当前的 HTTP 代理（Wi-Fi 或 APN 里配置的那个）；没有则返回 null。
@@ -197,5 +260,6 @@ class MainActivity : FlutterActivity() {
     companion object {
         private const val REQUEST_PICK = 4101
         private const val REQUEST_SAVE = 4102
+        private val SNIFF_KEYS = setOf("matchVideo", "matchNested", "userAgent", "cookies")
     }
 }

@@ -1,0 +1,38 @@
+{
+ "errno": 0,
+ "errmsg": "",
+ "data": [
+  {
+   "comic_id": 89769,
+   "title": "BOOKYDOKI",
+   "authors": "雨宫悠奈",
+   "status": "连载中",
+   "cover": "https://images.zaimanhua.com/img/webpic/16/14233961796754527.jpg",
+   "types": "爱情,搞笑,宅系",
+   "last_updatetime": 1796917288,
+   "last_update_chapter_name": "小公告 关于第4话的更新安排",
+   "chapter_name": "",
+   "comic_py": "bookydoki",
+   "num": 4570,
+   "chapter_id": 0,
+   "tag_id": 8,
+   "is_sub": false
+  },
+  {
+   "comic_id": 89733,
+   "title": "龙与魔女，旅行中~",
+   "authors": "冷血呆神灵",
+   "status": "连载中",
+   "cover": "https://images.zaimanhua.com/img/webpic/12/10578721796484550.jpg",
+   "types": "魔法,奇幻,ゆり",
+   "last_updatetime": 1796484973,
+   "last_update_chapter_name": "第02话 起床，出发，意外……",
+   "chapter_name": "",
+   "comic_py": "longyumonvlvxingzhong",
+   "num": 3890,
+   "chapter_id": 0,
+   "tag_id": 11,
+   "is_sub": false
+  }
+ ]
+}

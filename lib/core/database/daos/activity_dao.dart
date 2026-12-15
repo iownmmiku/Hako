@@ -70,8 +70,10 @@ class ActivityDao {
     });
   }
 
-  Future<void> markUpdatesSeen() {
-    return (db.update(db.updateEntries)..where((t) => t.seen.equals(false))).write(
+  Future<void> markUpdatesSeen({Set<String>? chapterIds}) {
+    final query = db.update(db.updateEntries)..where((t) => t.seen.equals(false));
+    if (chapterIds != null) query.where((t) => t.chapterId.isIn(chapterIds));
+    return query.write(
       const UpdateEntriesCompanion(seen: Value(true)),
     );
   }

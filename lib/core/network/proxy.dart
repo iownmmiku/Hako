@@ -61,7 +61,7 @@ abstract interface class SystemProxyReader {
 /// 通过原生方法通道读取 Android 的默认代理。
 class MethodChannelSystemProxyReader implements SystemProxyReader {
   const MethodChannelSystemProxyReader([
-    this.channel = const MethodChannel('mangaflow/system'),
+    this.channel = const MethodChannel('hako/system'),
   ]);
 
   final MethodChannel channel;

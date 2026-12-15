@@ -2,17 +2,17 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mangaflow/core/database/app_db.dart';
-import 'package:mangaflow/core/log/logger.dart';
-import 'package:mangaflow/core/network/client.dart';
-import 'package:mangaflow/core/network/proxy.dart';
-import 'package:mangaflow/core/storage/settings_store.dart';
-import 'package:mangaflow/source/api/manga_source.dart';
-import 'package:mangaflow/source/engine/flutter_js_engine.dart';
-import 'package:mangaflow/source/engine/source_runtime.dart';
-import 'package:mangaflow/source/host/source_host.dart';
-import 'package:mangaflow/source/js_source.dart';
-import 'package:mangaflow/source/loader/manifest.dart';
+import 'package:hako/core/database/app_db.dart';
+import 'package:hako/core/log/logger.dart';
+import 'package:hako/core/network/client.dart';
+import 'package:hako/core/network/proxy.dart';
+import 'package:hako/core/storage/settings_store.dart';
+import 'package:hako/source/api/manga_source.dart';
+import 'package:hako/source/engine/flutter_js_engine.dart';
+import 'package:hako/source/engine/source_runtime.dart';
+import 'package:hako/source/host/source_host.dart';
+import 'package:hako/source/js_source.dart';
+import 'package:hako/source/loader/manifest.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/native_engine.dart';
@@ -210,6 +210,119 @@ void main() {
       final push = seen.last;
       expect(push['method'], 'POST');
       expect(jsonDecode(push['body'] as String), <String, Object?>{'type': 2, 'ep_status': 1130, 'rate': 10});
+    });
+  });
+
+  group('国内漫画源', () {
+    test('再漫画：更新列表 → 详情 → 图片', () async {
+      final (:source, :seen) = open('zaimanhua', <String, _Route>{
+        r'^GET /app/v1/comic/update/list/0/1$': (_) => _json(_fixture('zaimanhua', 'update.json')),
+        r'^GET /app/v1/comic/detail/20844$': (_) => _json(_fixture('zaimanhua', 'detail.json')),
+        r'^GET /app/v1/comic/chapter/20844/77290$': (_) => _json(_fixture('zaimanhua', 'chapter.json')),
+      });
+      final spec = await source.spec();
+      expect(spec.hasCategories, isTrue);
+      expect(spec.hasCategoryRanking, isTrue);
+
+      final page = await source.explore(0, 1);
+      expect(page.comics.first.id, '84011');
+      expect(page.comics.first.cover, startsWith('https://images.zaimanhua.com/'));
+
+      final details = await source.loadInfo('20844');
+      expect(details.chapters.map((c) => c.id), <String>['77288', '77289', '77290']);
+      expect(details.chapters.last.number, 307);
+      expect(details.status, 'ongoing');
+
+      final pages = await source.loadPages('20844', '77290');
+      expect(pages, hasLength(2));
+      expect(pages.first.url, contains('sign='));
+      expect(seen.first['url'], startsWith('https://v4api.zaimanhua.com/app/v1/'));
+    });
+
+    test('漫蛙：POST 分类列表 → 详情 → 图片', () async {
+      final (:source, :seen) = open('manwaba', <String, _Route>{
+        r'^POST /api/cate/fantasy$': (_) => _json(_fixture('manwaba', 'cate.json')),
+        r'^GET /api/comic/3300$': (_) => _json(_fixture('manwaba', 'detail.json')),
+        r'^GET /api/comic/chapter$': (_) => _json(_fixture('manwaba', 'chapters.json')),
+        r'^GET /api/comic/image/184990$': (_) => _json(_fixture('manwaba', 'images.json')),
+      });
+      final page = await source.categoryComics('奇幻', 'fantasy', const <String>['3', '-1'], 1);
+      final body = jsonDecode(seen.first['body'] as String) as Map<String, Object?>;
+      expect(body['sort'], 3);
+      expect(page.comics.first.id, '968');
+      expect(page.maxPage, 54);
+
+      final details = await source.loadInfo('3300');
+      expect(details.chapters, hasLength(3));
+      expect(details.chapters.first.number, 1);
+
+      final pages = await source.loadPages('3300', '184990');
+      expect(pages.map((p) => p.url).first, 'https://tu.mhttu.cc/en_images/20254/3300/184990/0.jpg');
+    });
+  });
+
+  group('自建服务器', () {
+    test('Komga：登录后登记图片请求头，退出登录时清掉', () async {
+      final (:source, :seen) = open('komga', <String, _Route>{
+        r'^GET /api/v2/users/me$': (request) =>
+            (request['headers'] as Map)['Authorization'] == 'Basic ${base64Encode(utf8.encode('me@example.com:pw'))}'
+                ? _json('{"id":"u","email":"me@example.com"}')
+                : _json('', 401),
+        r'^GET /api/v1/series/new$': (_) => _json(
+          '{"content":[{"id":"S1","name":"S","metadata":{"title":"系列","status":"ENDED"}}],"totalPages":1}',
+        ),
+        r'^GET /api/v1/books/B1/pages$': (_) => _json('[{"number":1,"mediaType":"image/avif"}]'),
+      });
+      await expectLater(source.explore(1, 1), throwsA(isA<SourceException>()));
+
+      await source.loginWithCookies(<String, String>{'server': 'nas:25600', 'email': 'me@example.com', 'password': 'pw'});
+      expect(await source.account(), containsPair('username', 'me@example.com'));
+      final stored = await db.sourceKvDao.read('komga', SourceHost.imageHeadersKey);
+      final headers = SourceHost.imageHeadersFor(stored, 'http://nas:25600/api/v1/series/S1/thumbnail');
+      expect(headers['Authorization'], startsWith('Basic '));
+      expect(SourceHost.imageHeadersFor(stored, 'http://nas:256001/x'), isEmpty, reason: '前缀按路径边界匹配');
+
+      final page = await source.explore(1, 1);
+      expect(page.comics.single.cover, 'http://nas:25600/api/v1/series/S1/thumbnail');
+      expect(page.comics.single.status, 'completed');
+
+      final pages = await source.loadPages('S1', 'B1');
+      expect(pages.single.url, 'http://nas:25600/api/v1/books/B1/pages/1?convert=png');
+      expect(pages.single.headers['Authorization'], startsWith('Basic '));
+      expect(seen.last['headers'], containsPair('Authorization', headers['Authorization']));
+
+      await source.logout();
+      expect(await db.sourceKvDao.read('komga', SourceHost.imageHeadersKey), isNull);
+    });
+
+    test('LANraragi：API Key 按 Bearer base64 发送', () async {
+      final (:source, :seen) = open('lanraragi', <String, _Route>{
+        r'^GET /api/info$': (_) => _json('{"name":"Lib","version":"0.9.21","archives_per_page":25}'),
+        r'^GET /api/search$': (_) => _json(
+          '{"data":[{"arcid":"a1","title":"档案","tags":"artist:甲, date_added:1700000000","pagecount":3}],"recordsFiltered":60}',
+        ),
+      });
+      await source.loginWithCookies(<String, String>{'server': 'http://nas:3000', 'apiKey': '密钥'});
+      expect(seen.first['headers'], containsPair('Authorization', 'Bearer ${base64Encode(utf8.encode('密钥'))}'));
+      final page = await source.explore(0, 2);
+      expect(Uri.parse(seen.last['url'] as String).queryParameters['start'], '25');
+      expect(page.maxPage, 3);
+      expect(page.comics.single.subtitle, '甲');
+      expect(page.comics.single.cover, 'http://nas:3000/api/archives/a1/thumbnail');
+    });
+  });
+
+  group('图片请求头的登记和匹配', () {
+    test('取最长前缀；地址不在前缀下时不带', () {
+      final raw = jsonEncode(<String, Object?>{
+        'http://a.com/': <String, String>{'X': '1'},
+        'http://a.com/api/': <String, String>{'X': '2'},
+      });
+      expect(SourceHost.imageHeadersFor(raw, 'http://a.com/api/x.jpg'), <String, String>{'X': '2'});
+      expect(SourceHost.imageHeadersFor(raw, 'http://a.com/x.jpg'), <String, String>{'X': '1'});
+      expect(SourceHost.imageHeadersFor(raw, 'http://a.com.evil.net/x.jpg'), isEmpty);
+      expect(SourceHost.imageHeadersFor(null, 'http://a.com/x.jpg'), isEmpty);
+      expect(SourceHost.imageHeadersFor('not json', 'http://a.com/x.jpg'), isEmpty);
     });
   });
 }

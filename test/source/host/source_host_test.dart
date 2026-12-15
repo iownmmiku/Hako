@@ -3,13 +3,13 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mangaflow/core/database/app_db.dart';
-import 'package:mangaflow/core/log/logger.dart';
-import 'package:mangaflow/core/network/client.dart';
-import 'package:mangaflow/core/network/proxy.dart';
-import 'package:mangaflow/core/storage/settings_store.dart';
-import 'package:mangaflow/source/host/source_host.dart';
-import 'package:mangaflow/source/loader/manifest.dart';
+import 'package:hako/core/database/app_db.dart';
+import 'package:hako/core/log/logger.dart';
+import 'package:hako/core/network/client.dart';
+import 'package:hako/core/network/proxy.dart';
+import 'package:hako/core/storage/settings_store.dart';
+import 'package:hako/source/host/source_host.dart';
+import 'package:hako/source/loader/manifest.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _NoProxyReader implements SystemProxyReader {

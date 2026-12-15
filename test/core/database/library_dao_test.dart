@@ -1,10 +1,10 @@
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mangaflow/core/database/app_db.dart';
-import 'package:mangaflow/core/database/daos/activity_dao.dart';
-import 'package:mangaflow/core/database/daos/library_dao.dart';
-import 'package:mangaflow/core/database/daos/track_dao.dart';
-import 'package:mangaflow/source/api/models.dart';
+import 'package:hako/core/database/app_db.dart';
+import 'package:hako/core/database/daos/activity_dao.dart';
+import 'package:hako/core/database/daos/library_dao.dart';
+import 'package:hako/core/database/daos/track_dao.dart';
+import 'package:hako/source/api/models.dart';
 
 import '../../support/fake_source.dart';
 

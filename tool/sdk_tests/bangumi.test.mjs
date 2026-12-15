@@ -62,9 +62,10 @@ test('热门：POST 搜索，只要书籍，默认排除 R18', async () => {
     tags: ['漫画', '尾田荣一郎', '热血'],
     description: '海贼王哥尔·D·罗杰在临死前说出的一句话，让全世界的人们奔向大海。',
     score: 8.1,
+    extra: { medium: 'book' },
   });
   // 没有中文名、没有封面、没有评分的条目也能正常映射。
-  assert.deepEqual(page.comics[1], { id: '1234', title: 'スパイファミリー', tags: [] });
+  assert.deepEqual(page.comics[1], { id: '1234', title: 'スパイファミリー', tags: [], extra: { medium: 'book' } });
 });
 
 test('排行：GET 浏览漫画分类，第 2 页偏移 20', async () => {
@@ -161,4 +162,174 @@ test('追踪搜索返回候选条目', async () => {
   const items = await runtime.invoke('tracking.search', ['海贼王'], logged);
   assert.equal(items[0].id, '7157');
   assert.equal(items[0].title, '海贼王');
+});
+
+test('动漫、小说分区和动画搜索传入对应类别', async () => {
+  const {runtime,seen}=setup({
+    '^GET /v0/subjects$':json(fixture('search.json')),
+    '^POST /v0/search/subjects$':json(fixture('search.json')),
+  });
+  await runtime.invoke('community.browse',['anime','rank',1]);
+  await runtime.invoke('community.browse',['novel','rank',2]);
+  await runtime.invoke('search.load',['海贼王',['match','anime'],1]);
+  assert.match(seen[0].url,/type=2&sort=rank/);
+  assert.match(seen[1].url,/type=1&cat=1002&sort=rank&limit=20&offset=20/);
+  assert.deepEqual(JSON.parse(seen[2].body).filter,{type:[2],nsfw:false});
+});
+
+test('评分分布、短评分页和不向评论主机附带登录信息', async () => {
+  const {runtime,seen}=setup({
+    '^GET /v0/subjects/7157$':json(fixture('subject.json')),
+    '^GET /p1/subjects/7157/comments$':json(JSON.stringify({total:21,data:[{id:42,user:{nickname:'读者'},comment:'很好看',rate:9,updatedAt:1700000000}]})),
+  });
+  const item=await runtime.invoke('comic.loadInfo',['7157']);
+  assert.equal(item.extra.votes,9876);
+  assert.equal(item.extra.distribution[10],1000);
+  const comments=await runtime.invoke('community.comments',['7157',2],logged);
+  assert.equal(comments.data[0].user,'读者');
+  assert.equal(comments.data[0].rate,9);
+  assert.equal(comments.data[0].comment,'很好看');
+  assert.equal(seen[1].url,'https://next.bgm.tv/p1/subjects/7157/comments?limit=20&offset=20');
+  assert.equal(seen[1].headers?.Authorization,undefined);
+});
+
+test('放送表、人物、关联作品及分集查询均为公开访问', async () => {
+  const { runtime, seen } = setup({
+    '^GET /calendar$': json('[{"weekday":{"id":1},"items":[]}]'),
+    '^GET /v0/subjects/42/(persons|subjects|characters)$': json('[{"id":321}]'),
+    '^GET /v0/episodes$': json('{"total":101,"data":[{"sort":101}]}'),
+  });
+  const week = await runtime.invoke('community.calendar', [], logged);
+  assert.equal(week[0].weekday.id, 1);
+  for (const type of ['persons','subjects','characters']) {
+    const rows = await runtime.invoke('community.info', ['42',type], logged);
+    assert.equal(rows[0].id,321);
+  }
+  await assert.rejects(() => runtime.invoke('community.info',['42','unknown']));
+  const page = await runtime.invoke('community.episodes',['42',2],logged);
+  assert.equal(page.data[0].sort,101);
+  assert.match(seen.at(-1).url,/subject_id=42&type=0&limit=100&offset=100/);
+  assert.ok(seen.every(r => !r.headers?.Authorization));
+});
+
+test('怪物转生同名动画与漫画保留类型及条目 ID', async () => {
+  const data = [{id:455345,type:2,name_cn:'怪物转生'}, {id:129524,type:1,name_cn:'怪物转生'}];
+  const {runtime}=setup({'^POST /v0/search/subjects$':json(JSON.stringify({data,total:2}))});
+  const page=await runtime.invoke('search.load',['怪物转生',['match','anime'],1]);
+  assert.deepEqual(page.comics.map(c=>[c.id,c.extra.medium]),[['455345','anime'],['129524','book']]);
+});
+
+test('长评与讨论按页请求，只返回列表所需信息，长评使用日志 ID', async () => {
+  const user = { nickname: '样例作者', username: 'unused', id: 111 };
+  const { runtime, seen } = setup({
+    '^GET /p1/subjects/42/reviews$': json(JSON.stringify({
+      total: 21, data: [{ id: 10, user, entry: {
+        id: 91, title: '章节随想', summary: '一段摘要', createdAt: 100, updatedAt: 200, replies: 3,
+      } }],
+    })),
+    '^GET /p1/subjects/42/topics$': json(JSON.stringify({
+      total: 41, data: [{ id: 92, creator: user, title: '下一话猜想', createdAt: 300, replyCount: 7 }],
+    })),
+  });
+  assert.deepEqual(await runtime.invoke('community.reviews', ['42', 2], logged), {
+    total: 21, data: [{
+      id: '91', user: '样例作者', title: '章节随想', summary: '一段摘要', updatedAt: 200, replyCount: 3,
+    }],
+  });
+  assert.deepEqual(await runtime.invoke('community.topics', ['42', 3], logged), {
+    total: 41, data: [{ id: '92', user: '样例作者', title: '下一话猜想', updatedAt: 300, replyCount: 7 }],
+  });
+  assert.deepEqual(seen.map(r => r.url), [
+    'https://next.bgm.tv/p1/subjects/42/reviews?limit=20&offset=20',
+    'https://next.bgm.tv/p1/subjects/42/topics?limit=20&offset=40',
+  ]);
+  assert.ok(seen.every(r => !r.headers?.Authorization));
+});
+
+test('长评合并正文和评论，楼中楼紧随父楼，删除内容不下发', async () => {
+  const { runtime, seen } = setup({
+    '^GET /p1/blogs/91$': json(JSON.stringify({
+      id: 91, title: '长评标题', content: '[b]一段正文[/b]', user: { nickname: '作者', id: 5 },
+      createdAt: 100, replies: 2, views: 1000,
+    })),
+    '^GET /p1/blogs/91/comments$': json(JSON.stringify([{
+      id: 11, createdAt: 200, user: { nickname: '读者' }, state: 0, content: '一楼', replies: [
+        { id: 12, createdAt: 300, user: { username: 'unused' }, state: 2, content: '已撤回的文字' },
+      ],
+    }])),
+  });
+  assert.deepEqual(await runtime.invoke('community.review', ['91'], logged), {
+    id: '91', title: '长评标题', content: '[b]一段正文[/b]', user: '作者', createdAt: 100,
+    replies: [
+      { id: '11', user: '读者', createdAt: 200, state: 0, content: '一楼', nested: false },
+      { id: '12', user: '匿名', createdAt: 300, state: 2, content: '', nested: true },
+    ],
+  });
+  assert.equal(seen.length, 2);
+  assert.ok(seen.every(r => new URL(r.url).host === 'next.bgm.tv' && !r.headers?.Authorization));
+});
+
+test('讨论首楼只作为正文，保留首楼的子回复和后续楼层', async () => {
+  const creator = { nickname: '发帖人', id: 13 };
+  const { runtime, seen } = setup({
+    '^GET /p1/subjects/-/topics/92$': json(JSON.stringify({
+      id: 92, title: '话题', creator, createdAt: 100, replies: [
+        { id: 21, content: '开场', state: 0, creator, replies: [
+          { id: 22, content: '跟帖', createdAt: 200, creator: { nickname: '回帖人' }, state: 0 },
+        ] },
+        { id: 23, content: '下一楼', createdAt: 300, creator, state: 0, replies: [] },
+      ],
+    })),
+  });
+  assert.deepEqual(await runtime.invoke('community.topic', ['92'], logged), {
+    id: '92', title: '话题', user: '发帖人', createdAt: 100, state: 0, content: '开场',
+    replies: [
+      { id: '22', user: '回帖人', createdAt: 200, state: 0, content: '跟帖', nested: true },
+      { id: '23', user: '发帖人', createdAt: 300, state: 0, content: '下一楼', nested: false },
+    ],
+  });
+  assert.equal(seen[0].url, 'https://next.bgm.tv/p1/subjects/-/topics/92');
+  assert.equal(seen[0].headers?.Authorization, undefined);
+});
+
+test('讨论主楼删除后不返回原文，仍保留后续回复', async () => {
+  const { runtime } = setup({
+    '^GET /p1/subjects/-/topics/93$': json(JSON.stringify({
+      id: 93, replies: [
+        { id: 31, content: '撤回前', state: 1 },
+        { id: 32, content: '第二楼', state: 0 },
+      ],
+    })),
+  });
+  const topic = await runtime.invoke('community.topic', ['93']);
+  assert.equal(topic.state, 1);
+  assert.equal(topic.content, '');
+  assert.deepEqual(topic.replies.map(row => row.content), ['第二楼']);
+});
+
+test('两个列表可以为空，日志没有评论或帖子没有楼层时仍能读取', async () => {
+  const { runtime, seen } = setup({
+    '^GET /p1/subjects/42/(reviews|topics)$': json('{"data":[],"total":0}'),
+    '^GET /p1/blogs/91$': json('{"id":91,"content":"独白"}'),
+    '^GET /p1/blogs/91/comments$': json('[]'),
+    '^GET /p1/subjects/-/topics/92$': json('{"id":92,"replies":[]}'),
+  });
+  for (const method of ['reviews', 'topics']) {
+    assert.deepEqual(await runtime.invoke('community.' + method, ['42', 1]), { data: [], total: 0 });
+    assert.match(seen.at(-1).url, /limit=20&offset=0$/);
+  }
+  const blog = await runtime.invoke('community.review', ['91']);
+  assert.equal(blog.content, '独白');
+  assert.deepEqual(blog.replies, []);
+  const topic = await runtime.invoke('community.topic', ['92']);
+  assert.equal(topic.content, '');
+  assert.deepEqual(topic.replies, []);
+});
+
+test('长评回复请求失败时整篇报错，避免用缺失回复的结果覆盖缓存', async () => {
+  const { runtime } = setup({
+    '^GET /p1/blogs/91$': json('{"id":91,"content":"新内容"}'),
+    '^GET /p1/blogs/91/comments$': empty(503),
+  });
+  await assert.rejects(() => runtime.invoke('community.review', ['91']), error => error.kind === 'network');
 });

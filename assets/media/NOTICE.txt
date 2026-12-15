@@ -1,0 +1,4 @@
+动画索引改编自 bangumi-data 0.3.240，作者 Botao 和 bangumi-data 社区。
+https://github.com/bangumi-data/bangumi-data
+CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+改动包括筛选、合并条目、平台名称本地化及压缩。平台与作者未为本应用背书。

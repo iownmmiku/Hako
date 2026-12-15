@@ -112,6 +112,43 @@ class SourceExplorePart {
   final String title;
 }
 
+/// 分类页上的一个分类。
+class CategoryItem {
+  const CategoryItem(this.label, [this.param]);
+
+  final String label;
+
+  /// 传给 categoryComics.load 的附加参数。
+  final String? param;
+}
+
+/// 分类页上的一组分类（例如“题材”“地区”）。
+class CategoryPart {
+  const CategoryPart(this.name, this.items);
+
+  final String name;
+  final List<CategoryItem> items;
+
+  static CategoryPart? parse(Object? raw) {
+    if (raw is! Map || raw['categories'] is! List) return null;
+    final params = raw['categoryParams'] is List ? raw['categoryParams'] as List<Object?> : const <Object?>[];
+    final items = <CategoryItem>[];
+    for (final (index, item) in (raw['categories'] as List<Object?>).indexed) {
+      final param = index < params.length && params[index] != null ? '${params[index]}' : null;
+      switch (item) {
+        case String():
+          items.add(CategoryItem(item, param));
+        case Map():
+          final label = item['label'] ?? item['text'] ?? item['name'];
+          if (label == null) continue;
+          final value = item['param'] ?? item['value'];
+          items.add(CategoryItem('$label', value == null ? param : '$value'));
+      }
+    }
+    return CategoryPart('${raw['name'] ?? ''}', items);
+  }
+}
+
 /// 追踪状态，例如 Bangumi 的“想读 / 在读 / 读过 / 搁置 / 抛弃”。
 class TrackStatusSpec {
   const TrackStatusSpec(this.value, this.text);
@@ -126,6 +163,7 @@ class SourceSpec {
     this.explore = const <SourceExplorePart>[],
     this.searchOptions,
     this.categoryOptions,
+    this.categoryParts = const <CategoryPart>[],
     this.hasCategoryRanking = false,
     this.rankingOptions = const <OptionChoice>[],
     this.canLoadInfo = false,
@@ -155,6 +193,7 @@ class SourceSpec {
     final login = json['login'];
     final tracking = json['tracking'];
     final ranking = categoryComics is Map ? categoryComics['ranking'] : null;
+    final category = json['category'];
 
     List<SourceOption> options(Object? list) => <SourceOption>[
       if (list case final List<Object?> items)
@@ -169,6 +208,11 @@ class SourceSpec {
       categoryOptions: categoryComics is Map && categoryComics['hasLoad'] == true
           ? options(categoryComics['optionList'])
           : null,
+      categoryParts: <CategoryPart>[
+        if (category is Map && category['parts'] is List)
+          for (final part in category['parts'] as List<Object?>)
+            ?CategoryPart.parse(part),
+      ],
       hasCategoryRanking: ranking is Map,
       rankingOptions: <OptionChoice>[
         if (ranking is Map && ranking['options'] is List)
@@ -208,6 +252,9 @@ class SourceSpec {
 
   /// 支持分类浏览时是筛选项列表，不支持时为 null。
   final List<SourceOption>? categoryOptions;
+
+  /// 分类页上列出的分类（来自 category.parts）。
+  final List<CategoryPart> categoryParts;
   final bool hasCategoryRanking;
   final List<OptionChoice> rankingOptions;
   final bool canLoadInfo;
@@ -228,6 +275,7 @@ class SourceSpec {
   bool get canSearch => searchOptions != null;
   bool get canTrack => trackStatuses != null;
   bool get canLogin => cookieLoginFields != null;
+  bool get hasCategories => categoryOptions != null && categoryParts.isNotEmpty;
 
   /// 各个设置项的默认值。
   Map<String, Object?> get defaultConfig => <String, Object?>{

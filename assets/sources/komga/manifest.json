@@ -1,0 +1,14 @@
+{
+  "id": "komga",
+  "name": "Komga",
+  "version": "0.1.0",
+  "minAppVersion": "0.1.0",
+  "author": "Hako",
+  "lang": "multi",
+  "description": "连接你自己搭的 Komga 漫画服务器。在源设置里填服务器地址和 Komga 账号后即可浏览、搜索和阅读。",
+  "website": "https://komga.org",
+  "nsfw": false,
+  "enabledByDefault": false,
+  "capabilities": ["explore", "search", "read", "login"],
+  "rateLimit": 8
+}

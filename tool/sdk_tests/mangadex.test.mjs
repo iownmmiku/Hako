@@ -208,3 +208,28 @@ test('没有图片的章节报解析错误', async () => {
   const { runtime } = setup({ '^/at-home/server/': json(JSON.stringify(athome)) });
   await assert.rejects(() => runtime.invoke('comic.loadPages', ['m', 'c']), /没有图片/);
 });
+
+test('搜索：被语言条件筛空时提示去源设置里改语言，真没有时照常返回空', async () => {
+  const empty = JSON.stringify({ result: 'ok', data: [], total: 0 });
+  const { runtime, seen } = setup({
+    '^/manga$': (url) => json(url.searchParams.has('availableTranslatedLanguage[]')
+      ? empty
+      : JSON.stringify({ result: 'ok', data: [], total: url.searchParams.get('title') === 'frieren' ? 7 : 0 })),
+  });
+  await assert.rejects(
+    runtime.invoke('search.load', ['frieren', [], 1], { config: { lang: 'zh,zh-hk' } }),
+    /有 7 部相关作品.*章节语言/,
+  );
+  // 第二次查询不带语言条件、只要一条。
+  const check = listParams(seen[1]);
+  assert.equal(check.get('limit'), '1');
+  assert.equal(check.getAll('availableTranslatedLanguage[]').length, 0);
+
+  const none = await runtime.invoke('search.load', ['zzqqxx', [], 1], { config: { lang: 'zh,zh-hk' } });
+  assert.deepEqual(none.comics, []);
+  // 选了全部语言时不会再多查一次。
+  const before = seen.length;
+  const all = await runtime.invoke('search.load', ['frieren', [], 1], { config: { lang: 'all' } });
+  assert.deepEqual(all.comics, []);
+  assert.equal(seen.length, before + 1);
+});

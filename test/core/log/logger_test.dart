@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mangaflow/core/log/logger.dart';
+import 'package:hako/core/log/logger.dart';
 
 void main() {
   group('Logger', () {
@@ -61,7 +61,7 @@ void main() {
     });
 
     test('写入滚动文件，写满后轮转', () async {
-      final dir = await Directory.systemTemp.createTemp('mf_log_test_');
+      final dir = await Directory.systemTemp.createTemp('hako_log_test_');
       addTearDown(() => dir.delete(recursive: true));
       final logger = Logger(echo: false)
         ..attachFileSink(dir, maxFileBytes: 300, maxFiles: 2);

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/providers.dart';
 import '../../core/log/logger.dart';
+import '../settings/data_page.dart';
 
 /// 诊断页：实时查看运行日志。真机上的问题靠这里导出的日志来排查。
 class DiagnosticsPage extends ConsumerStatefulWidget {
@@ -34,6 +35,22 @@ class _DiagnosticsPageState extends ConsumerState<DiagnosticsPage> {
     super.dispose();
   }
 
+  Future<void> _export() async {
+    final paths = ref.read(appPathsProvider);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final file = await packLogs(paths);
+      try {
+        final where = await exportFile(ref.read(systemBridgeProvider), paths, file, mimeType: 'application/zip');
+        if (where != null) messenger.showSnackBar(SnackBar(content: Text('日志已导出：$where')));
+      } finally {
+        if (await file.exists()) await file.delete();
+      }
+    } catch (error) {
+      messenger.showSnackBar(SnackBar(content: Text('导出失败：$error')));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final logger = ref.watch(loggerProvider);
@@ -43,6 +60,11 @@ class _DiagnosticsPageState extends ConsumerState<DiagnosticsPage> {
       appBar: AppBar(
         title: const Text('诊断'),
         actions: <Widget>[
+          IconButton(
+            tooltip: '导出日志',
+            onPressed: _export,
+            icon: const Icon(Icons.ios_share),
+          ),
           IconButton(
             tooltip: '清空日志',
             onPressed: entries.isEmpty

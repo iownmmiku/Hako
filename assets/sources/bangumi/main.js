@@ -1,7 +1,7 @@
 /*
- * Bangumi 番组计划 内容源（MangaFlow 内置）
+ * Bangumi 番组计划 内容源（Hako 内置）
  *
- * 只提供条目目录（浏览、搜索、详情）和追踪（收藏状态、进度、评分），没有漫画正文。
+ * 提供条目目录、社区内容和追踪（收藏状态、进度、评分），没有漫画正文。
  * 接口文档：https://bangumi.github.io/api/
  * - 搜索：POST /v0/search/subjects
  * - 浏览：GET /v0/subjects?type=1&cat=1001（书籍 / 漫画）
@@ -10,6 +10,7 @@
  */
 
 const API = 'https://api.bgm.tv';
+const COMMUNITY = 'https://next.bgm.tv/p1';
 const PAGE_SIZE = 20;
 const TYPE_BOOK = 1;
 const CATEGORY_COMIC = 1001;
@@ -33,6 +34,26 @@ function infoboxValue(value) {
       .join('、');
   }
   return value === undefined || value === null ? '' : String(value);
+}
+
+function nickname(user) {
+  return (user && user.nickname) || '匿名';
+}
+
+// 将楼中楼排在父楼之后。讨论的第一楼已用作正文，只保留它的子回复。
+function communityReplies(rows, firstChildren = []) {
+  const result = [];
+  function append(row, nested) {
+    const state = row.state || 0;
+    result.push({
+      id: String(row.id), user: nickname(row.user || row.creator), createdAt: row.createdAt,
+      state, content: state === 0 ? row.content || '' : '', nested,
+    });
+    for (const child of row.replies || []) append(child, true);
+  }
+  for (const child of firstChildren) append(child, true);
+  for (const row of rows) append(row, false);
+  return result;
 }
 
 class Bangumi extends Source {
@@ -70,8 +91,9 @@ class Bangumi extends Source {
   search = {
     optionList: [
       { type: 'select', label: '排序', options: ['match-匹配度', 'heat-热度', 'rank-排名', 'score-评分'], default: 'match' },
+      { type: 'select', label: '类型', options: ['book-书籍', 'anime-动画', 'light-轻小说'], default: 'book' },
     ],
-    load: async (keyword, options, page) => this.searchSubjects(keyword || '', (options && options[0]) || 'match', page),
+    load: async (keyword, options, page) => this.searchSubjects(keyword || '', (options && options[0]) || 'match', page, options && options[1]),
   };
 
   comic = {
@@ -81,6 +103,66 @@ class Bangumi extends Source {
       this.check(res);
       return new ComicDetails(this.toDetails(res.json()));
     },
+  };
+
+  community = {
+    calendar: async () => {
+      const res = await Network.get(API + '/calendar');
+      this.check(res);
+      return res.json();
+    },
+    info: async (id, section) => {
+      if (!['subjects','characters','persons'].includes(section)) throw SourceError.parse('未知栏目');
+      const res = await Network.get(API + '/v0/subjects/' + encodeURIComponent(id) + '/' + section);
+      this.check(res);
+      return res.json();
+    },
+    episodes: async (id, page) => {
+      const res=await Network.get(API+'/v0/episodes?subject_id='+encodeURIComponent(id)+'&type=0&limit=100&offset='+((page-1)*100));
+      this.check(res);
+      return res.json();
+    },
+    comments: async (id, page) => {
+      const result = await this.communityPage(id, 'comments', page);
+      return { total: result.total, data: result.data.map(row => ({
+        id: String(row.id), user: (row.user && (row.user.nickname || row.user.username)) || '匿名',
+        rate: row.rate || 0, comment: row.comment || '', updatedAt: row.updatedAt
+      })) };
+    },
+    reviews: async (id, page) => {
+      const result = await this.communityPage(id, 'reviews', page);
+      return { total: result.total, data: result.data.map(({ user, entry }) => ({
+        id: String(entry.id), user: nickname(user), title: entry.title || '', summary: entry.summary || '',
+        replyCount: entry.replies || 0, updatedAt: entry.updatedAt || entry.createdAt,
+      })) };
+    },
+    review: async (blogId) => {
+      const path = '/blogs/' + encodeURIComponent(blogId);
+      const [blog, comments] = await Promise.all([this.publicData(path), this.publicData(path + '/comments')]);
+      if (!blog || blog.id == null || !Array.isArray(comments)) throw SourceError.parse('无法解析长评');
+      return {
+        id: String(blog.id), title: blog.title || '', user: nickname(blog.user), createdAt: blog.createdAt,
+        content: blog.content || '', replies: communityReplies(comments),
+      };
+    },
+    topics: async (id, page) => {
+      const result = await this.communityPage(id, 'topics', page);
+      return { total: result.total, data: result.data.map(row => ({
+        id: String(row.id), user: nickname(row.creator), title: row.title || '',
+        replyCount: row.replyCount || 0, updatedAt: row.updatedAt || row.createdAt,
+      })) };
+    },
+    topic: async (topicId) => {
+      const topic = await this.publicData('/subjects/-/topics/' + encodeURIComponent(topicId));
+      if (!topic || topic.id == null || !Array.isArray(topic.replies)) throw SourceError.parse('无法解析讨论');
+      const [first = {}, ...rest] = topic.replies;
+      const state = first.state || 0;
+      return {
+        id: String(topic.id), title: topic.title || '', user: nickname(topic.creator), createdAt: topic.createdAt,
+        state, content: state === 0 ? first.content || '' : '', replies: communityReplies(rest, first.replies || []),
+      };
+    },
+    browse: async (kind, sort, page) => this.browseSubjects(sort, page, kind),
   };
 
   tracking = {
@@ -145,8 +227,25 @@ class Bangumi extends Source {
     if (!res.ok) throw SourceError.network('Bangumi 返回了 ' + res.status);
   }
 
-  async searchSubjects(keyword, sort, page) {
-    const filter = { type: [TYPE_BOOK] };
+  async publicData(path) {
+    const res = await Network.get(COMMUNITY + path);
+    this.check(res);
+    return res.json();
+  }
+
+  async communityPage(id, section, page) {
+    const offset = (page - 1) * PAGE_SIZE;
+    const result = await this.publicData('/subjects/' + encodeURIComponent(id) + '/' + section +
+      '?limit=' + PAGE_SIZE + '&offset=' + offset);
+    if (!result || !Array.isArray(result.data)) {
+      throw SourceError.parse(section === 'comments' ? '无法解析短评' : '无法解析社区列表');
+    }
+    return result;
+  }
+
+  async searchSubjects(keyword, sort, page, kind) {
+    const filter = { type: [kind === 'anime' ? 2 : TYPE_BOOK] };
+    if (kind === 'light') filter.tag = ['轻小说'];
     if (!this.config.showNsfw) filter.nsfw = false;
     const offset = (page - 1) * PAGE_SIZE;
     const res = await Network.post(
@@ -158,10 +257,11 @@ class Bangumi extends Source {
     return this.toPage(res.json());
   }
 
-  async browseSubjects(sort, page) {
+  async browseSubjects(sort, page, kind) {
+    const query = kind === 'anime' ? '2' : '1&cat=' + (kind === 'novel' ? 1002 : CATEGORY_COMIC);
     const offset = (page - 1) * PAGE_SIZE;
     const res = await Network.get(
-      API + '/v0/subjects?type=' + TYPE_BOOK + '&cat=' + CATEGORY_COMIC + '&sort=' + sort +
+      API + '/v0/subjects?type=' + query + '&sort=' + sort +
         '&limit=' + PAGE_SIZE + '&offset=' + offset,
       this.headers(),
     );
@@ -193,6 +293,7 @@ class Bangumi extends Source {
       tags: tags,
       description: subject.summary || subject.short_summary || undefined,
       score: rating.score || subject.score || undefined,
+      extra: { medium: subject.type === 2 ? 'anime' : (subject.platform === '小说' || subject.cat === 1002 ? 'novel' : 'book') },
     });
   }
 
@@ -236,7 +337,11 @@ class Bangumi extends Source {
       chapters: [],
       info: info,
       // 宿主用这些名字到能阅读的源里搜同一部作品。
-      extra: { crossSearch: [subject.name_cn, subject.name].filter((name) => !!name) },
+      extra: {
+        medium: subject.type === 2 ? 'anime' : (subject.platform === '小说' || subject.cat === 1002 ? 'novel' : 'book'),
+        votes: rating.total || 0,
+        distribution: rating.count || {},
+        crossSearch: [subject.name_cn, subject.name].filter((name) => !!name) },
     };
   }
 }

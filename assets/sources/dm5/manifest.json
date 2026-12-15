@@ -1,0 +1,18 @@
+{
+  "id": "dm5",
+  "name": "动漫屋",
+  "version": "0.1.1",
+  "minAppVersion": "0.1.0",
+  "author": "Hako",
+  "lang": "zh",
+  "description": "国内老牌在线漫画站，免费章节不用登录。正文图要带章节页里给出的 cid 与 key，且只有电脑版页面才给，所以这个源固定用电脑版 UA。",
+  "website": "https://www.dm5.com",
+  "nsfw": false,
+  "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
+  "capabilities": [
+    "explore",
+    "search",
+    "read"
+  ],
+  "rateLimit": 2
+}

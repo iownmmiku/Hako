@@ -1,0 +1,13 @@
+{
+  "id": "weebcentral",
+  "name": "WeebCentral",
+  "version": "0.1.0",
+  "minAppVersion": "0.1.0",
+  "author": "Hako",
+  "lang": "en",
+  "description": "MangaSee 的接任站，英文漫画全库，免费章节不用登录，国内可直连。参考 Mihon 的源实现思路，选择器和取图地址按站点当前页面写。",
+  "website": "https://weebcentral.com",
+  "nsfw": false,
+  "capabilities": ["explore", "search", "read"],
+  "rateLimit": 2
+}

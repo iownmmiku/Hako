@@ -13,13 +13,16 @@ String chapterKey(String sourceId, String comicId, String chapterId) => '$source
 
 /// 书架里的一部漫画，带上它所在的收藏夹。
 class LibraryItem {
-  const LibraryItem({required this.comic, required this.collectionIds, this.trackScore});
+  const LibraryItem({required this.comic, required this.collectionIds, this.trackScore, this.tracked = false});
 
   final LibraryComic comic;
   final Set<int> collectionIds;
 
   /// 绑定的追踪条目里的评分（用于“按追踪评分”排序）。
   final int? trackScore;
+
+  /// 至少绑定了一个追踪条目。
+  final bool tracked;
 }
 
 /// 同步章节列表的结果。
@@ -60,9 +63,12 @@ class LibraryDao {
       }
       final tracks = await db.select(db.trackItems).get();
       final scores = <String, int>{};
+      final tracked = <String>{};
       for (final track in tracks) {
         final comicId = track.comicId;
-        if (comicId != null && track.score != null) scores[comicId] = track.score!;
+        if (comicId == null) continue;
+        tracked.add(comicId);
+        if (track.score != null) scores[comicId] = track.score!;
       }
       return <LibraryItem>[
         for (final row in rows)
@@ -70,6 +76,7 @@ class LibraryDao {
             comic: row,
             collectionIds: byComic[row.id] ?? const <int>{},
             trackScore: scores[row.id],
+            tracked: tracked.contains(row.id),
           ),
       ];
     });
@@ -308,6 +315,17 @@ class LibraryDao {
       await (db.update(db.chapters)..where((t) => t.id.equals(chapterId))).write(
         ChaptersCompanion(lastPageRead: Value(page)),
       );
+    });
+  }
+
+  /// 给一批章节加上或去掉书签。
+  Future<void> setBookmarked(Iterable<String> chapterIds, bool bookmarked) async {
+    await db.transaction(() async {
+      for (final id in chapterIds) {
+        await (db.update(db.chapters)..where((t) => t.id.equals(id))).write(
+          ChaptersCompanion(bookmarked: Value(bookmarked)),
+        );
+      }
     });
   }
 

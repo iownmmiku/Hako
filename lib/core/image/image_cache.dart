@@ -35,6 +35,7 @@ class ImageCacheService {
     required this.http,
     required this.log,
     this.maxBytes = defaultMaxBytes,
+    this.sourceHeaders,
   });
 
   static const int defaultMaxBytes = 2 * 1024 * 1024 * 1024;
@@ -52,6 +53,9 @@ class ImageCacheService {
   final AppHttpClient http;
   final Logger log;
   int maxBytes;
+
+  /// 源为图片登记的请求头（见 SourceHost.setImageHeaders）。请求自带的同名头优先。
+  final Future<Map<String, String>> Function(String sourceId, String url)? sourceHeaders;
 
   final Map<String, Future<File>> _inFlight = <String, Future<File>>{};
   DateTime _lastEnforced = DateTime.fromMillisecondsSinceEpoch(0);
@@ -94,6 +98,10 @@ class ImageCacheService {
       limiterKey: '${request.sourceId}#images',
       requestsPerSecond: imageRequestsPerSecond,
     );
+    final headers = <String, String>{
+      if (sourceHeaders != null) ...await _sourceHeaders(request),
+      ...request.headers,
+    };
     await file.parent.create(recursive: true);
     final temp = File('${file.path}.part');
     final stopwatch = Stopwatch()..start();
@@ -102,7 +110,7 @@ class ImageCacheService {
         request.url,
         options: Options(
           responseType: ResponseType.stream,
-          headers: request.headers,
+          headers: headers,
         ),
       );
       final body = response.data;
@@ -233,6 +241,15 @@ class ImageCacheService {
       '图片缓存超限，删除了 $removed 个最久未用的文件，'
       '现在占用 ${_humanBytes(total)}',
     );
+  }
+
+  Future<Map<String, String>> _sourceHeaders(ImageRequest request) async {
+    try {
+      return await sourceHeaders!(request.sourceId, request.url);
+    } catch (error) {
+      log.w('image', '读取 ${request.sourceId} 的图片请求头失败', error);
+      return const <String, String>{};
+    }
   }
 
   static Future<void> _touch(File file) async {

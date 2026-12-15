@@ -13,6 +13,7 @@ import '../log/logger.dart';
 import '../storage/settings.dart' as model;
 import '../storage/settings_store.dart';
 import 'cookies.dart';
+import 'dns_fallback.dart';
 import 'proxy.dart';
 import 'rate_limiter.dart';
 
@@ -92,15 +93,36 @@ class NetworkException implements Exception {
 }
 
 /// 给用户看的错误文案。
-String describeNetworkError(NetworkException error) => switch (error.kind) {
-  NetworkErrorKind.timeout => '连接超时，请检查网络或代理设置',
-  NetworkErrorKind.connection => '无法连接服务器，可能需要代理才能访问',
-  NetworkErrorKind.proxy => '代理连接失败，请检查代理设置',
-  NetworkErrorKind.cancelled => '请求已取消',
-  NetworkErrorKind.tls => '安全连接失败（证书校验未通过）',
-  NetworkErrorKind.http => '服务器返回了 ${error.statusCode}',
-  NetworkErrorKind.unknown => error.message,
-};
+String describeNetworkError(NetworkException error) {
+  final blocked = _blockedSiteName(error.url);
+  if (blocked != null &&
+      const <NetworkErrorKind>{
+        NetworkErrorKind.timeout,
+        NetworkErrorKind.connection,
+        NetworkErrorKind.tls,
+        NetworkErrorKind.unknown,
+      }.contains(error.kind)) {
+    return '$blocked 在中国大陆无法直连，需要代理。开了代理或 VPN 的话，到「我的 → 网络」选「跟随系统」或手动填写代理';
+  }
+  return switch (error.kind) {
+    NetworkErrorKind.timeout => '连接超时，请检查网络或代理设置',
+    NetworkErrorKind.connection => '无法连接服务器，可能需要代理才能访问',
+    NetworkErrorKind.proxy => '代理连接失败，请检查代理设置',
+    NetworkErrorKind.cancelled => '请求已取消',
+    NetworkErrorKind.tls => '安全连接失败（证书校验未通过），所在网络可能拦截了这个站点',
+    NetworkErrorKind.http => '服务器返回了 ${error.statusCode}',
+    NetworkErrorKind.unknown => error.message,
+  };
+}
+
+/// 已知在中国大陆被屏蔽（DNS 污染加 SNI 阻断）的站点。连不上时直接说明原因，免得用户反复排查自己的网络。
+String? _blockedSiteName(String? url) {
+  final host = url == null ? null : Uri.tryParse(url)?.host.toLowerCase();
+  if (host == null || host.isEmpty) return null;
+  bool under(String domain) => host == domain || host.endsWith('.$domain');
+  if (under('bgm.tv') || under('bangumi.tv') || under('chii.in')) return 'Bangumi';
+  return null;
+}
 
 NetworkException mapDioError(Object error, {String? url}) {
   if (error is! DioException) {
@@ -144,6 +166,7 @@ class AppHttpClient {
     required this.requestLog,
     RateLimiterRegistry? limiters,
     ProxyResolver? proxyResolver,
+    this.sourceUserAgent,
   }) : _settings = settings,
        _limiters = limiters ?? RateLimiterRegistry(),
        _proxyResolver = proxyResolver ?? ProxyResolver() {
@@ -151,6 +174,15 @@ class AppHttpClient {
   }
 
   final SettingsStore _settings;
+
+  /// 查某个源在清单里声明的 UA，没有声明返回 null。
+  ///
+  /// 封面、正文图片和下载不经过源脚本，也得用源自己的 UA：有的站（如 MangaDex）
+  /// 见到自称浏览器、却没有浏览器 Cookie 的请求，会转去人机验证页，返回的就不是图片了。
+  final Future<String?> Function(String sourceId)? sourceUserAgent;
+
+  /// 已经查到的源 UA。查不到的不记，源可能稍后才装好。
+  final Map<String, String> _sourceAgents = <String, String>{};
 
   /// 源私有存储，Cookie 罐的持久化走这里。
   final SourceKvDao kv;
@@ -163,6 +195,9 @@ class AppHttpClient {
 
   final Map<String, Dio> _clients = <String, Dio>{};
   final Map<String, Future<Dio>> _pending = <String, Future<Dio>>{};
+
+  /// 系统 DNS 查不到时改用公共 DNS，所有客户端共用一份解析缓存。
+  final DnsFallback _dns = DnsFallback();
 
   /// 每个源一个 Cookie 罐，网络请求和源脚本的 `Network.setCookies/getCookies` 共用同一个实例：
   /// PersistCookieJar 自带内存缓存，两个实例各写各的会互相看不见。
@@ -186,21 +221,23 @@ class AppHttpClient {
   ///
   /// [limiterKey] 决定和谁共用限速器，默认是源本身。图片走单独的限速器：
   /// 图片服务器和接口服务器通常不是同一台，不该互相占用名额。
+  ///
+  /// 不传 [userAgent] 时先用源在清单里声明的 UA，源没声明才用浏览器 UA。
   Future<Dio> clientFor(
     String sourceId, {
     double? requestsPerSecond,
     String? userAgent,
     String? limiterKey,
-  }) {
+  }) async {
     final settings = _settings.value;
-    final ua = userAgent ?? defaultUserAgent;
+    final ua = userAgent ?? await _declaredUserAgent(sourceId) ?? defaultUserAgent;
     final limiter = limiterKey ?? sourceId;
     final cacheKey =
         '$sourceId\u0000$limiter\u0000$ua\u0000${settings.requestTimeoutSeconds}'
         '\u0000${settings.proxyMode.name}\u0000${settings.proxyHost}'
         '\u0000${settings.proxyPort}';
     final existing = _clients[cacheKey];
-    if (existing != null) return Future<Dio>.value(existing);
+    if (existing != null) return existing;
     // 并发请求同一个源时只创建一次。
     return _pending.putIfAbsent(cacheKey, () async {
       try {
@@ -211,6 +248,19 @@ class AppHttpClient {
         _pending.remove(cacheKey);
       }
     });
+  }
+
+  Future<String?> _declaredUserAgent(String sourceId) async {
+    final known = _sourceAgents[sourceId];
+    if (known != null || sourceUserAgent == null) return known;
+    try {
+      final found = await sourceUserAgent!(sourceId);
+      if (found == null || found.trim().isEmpty) return null;
+      return _sourceAgents[sourceId] = found.trim();
+    } catch (error) {
+      log.w('http', '读取 $sourceId 的 UA 失败', error);
+      return null;
+    }
   }
 
   Future<Dio> _create(
@@ -247,6 +297,8 @@ class AppHttpClient {
         if (proxyLine != null) {
           client.findProxy = (Uri uri) => proxyLine;
         }
+        // 运营商 DNS 拦截个别站点（例如漫蛙）时，换公共 DNS 解析再连。
+        installDnsFallback(client, _dns);
         return client;
       },
     );
@@ -288,7 +340,7 @@ class _RecordingInterceptor extends Interceptor {
   final RequestLog log;
   final Logger logger;
 
-  static const String _startTimeKey = 'mf.startTime';
+  static const String _startTimeKey = 'hako.startTime';
 
   @override
   void onRequest(

@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mangaflow/core/storage/settings.dart';
-import 'package:mangaflow/core/storage/settings_store.dart';
+import 'package:hako/core/storage/settings.dart';
+import 'package:hako/core/storage/settings_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -9,11 +9,11 @@ void main() {
   group('AppSettings', () {
     test('默认值', () {
       expect(AppSettings.defaults.themeMode, AppThemeMode.system);
-      expect(AppSettings.defaults.useDynamicColor, isTrue);
+      expect(AppSettings.defaults.useDynamicColor, isFalse);
       expect(AppSettings.defaults.seedColorValue, isNull);
       expect(AppSettings.defaults.showNsfw, isFalse);
       expect(AppSettings.defaults.readingMode, ReadingMode.webtoon);
-      expect(AppSettings.defaults.proxyMode, ProxyModeSetting.direct);
+      expect(AppSettings.defaults.proxyMode, ProxyModeSetting.system);
     });
 
     test('JSON 往返不丢字段', () {
@@ -94,6 +94,29 @@ void main() {
       addTearDown(reopened.dispose);
       expect(reopened.value.themeMode, AppThemeMode.dark);
       expect(reopened.value.proxyMode, ProxyModeSetting.manual);
+    });
+
+    test('值没变时不通知也不写盘', () async {
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      final prefs = await SharedPreferences.getInstance();
+      final store = SettingsStore(prefs);
+      addTearDown(store.dispose);
+
+      var notifications = 0;
+      store.addListener(() => notifications++);
+
+      // 和默认值一样：什么都不该发生。
+      await store.update((current) => current.copyWith(readerBrightness: 1));
+      expect(notifications, 0);
+      expect(prefs.getString(SettingsStore.storageKey), isNull);
+
+      await store.update((current) => current.copyWith(readerBrightness: 0.8));
+      await store.update((current) => current.copyWith(readerBrightness: 0.8));
+      expect(notifications, 1);
+
+      await store.update((current) => current.copyWith(readerBrightness: 1));
+      expect(notifications, 2);
+      expect(store.value.readerBrightness, 1);
     });
   });
 }

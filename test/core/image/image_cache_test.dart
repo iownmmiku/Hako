@@ -2,12 +2,12 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mangaflow/core/database/app_db.dart';
-import 'package:mangaflow/core/image/image_cache.dart';
-import 'package:mangaflow/core/log/logger.dart';
-import 'package:mangaflow/core/network/client.dart';
-import 'package:mangaflow/core/network/proxy.dart';
-import 'package:mangaflow/core/storage/settings_store.dart';
+import 'package:hako/core/database/app_db.dart';
+import 'package:hako/core/image/image_cache.dart';
+import 'package:hako/core/log/logger.dart';
+import 'package:hako/core/network/client.dart';
+import 'package:hako/core/network/proxy.dart';
+import 'package:hako/core/storage/settings_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _NoProxyReader implements SystemProxyReader {
@@ -59,7 +59,7 @@ void main() {
       requestLog: RequestLog(),
       proxyResolver: ProxyResolver(reader: _NoProxyReader()),
     );
-    temp = await Directory.systemTemp.createTemp('mf_image_test_');
+    temp = await Directory.systemTemp.createTemp('hako_image_test_');
     hits.clear();
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     baseUrl = 'http://127.0.0.1:${server.port}';

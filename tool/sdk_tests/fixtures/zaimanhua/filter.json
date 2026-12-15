@@ -1,0 +1,63 @@
+{
+ "errno": 0,
+ "errmsg": "",
+ "data": {
+  "comicList": [
+   {
+    "id": 86003,
+    "name": "人人都会魔法的世界",
+    "authors": "花枝鼠",
+    "types": "冒险,魔法,奇幻,神鬼",
+    "status": "连载中",
+    "last_update_chapter_name": "x城小剧场 手机",
+    "last_update_chapter_id": 195518,
+    "last_updatetime": 1796189077,
+    "cover": "https://images.zaimanhua.com/img/webpic/10/10885101785426234.jpg",
+    "comic_py": "renrenduhuimofadeshijie",
+    "isFee": false,
+    "hotNum": 0,
+    "authorTag": {
+     "id": 0,
+     "tagName": "",
+     "tagPy": ""
+    },
+    "authorTagList": [
+     {
+      "id": 0,
+      "tagName": "花枝鼠",
+      "tagPy": ""
+     }
+    ],
+    "copyright": 1
+   },
+   {
+    "id": 87931,
+    "name": "搜神",
+    "authors": "伍奇",
+    "types": "冒险,历史,奇幻,神鬼",
+    "status": "连载中",
+    "last_update_chapter_name": "第四回 黑雨-3",
+    "last_update_chapter_id": 198673,
+    "last_updatetime": 1796166231,
+    "cover": "https://images.zaimanhua.com/img/webpic/16/13680161787358827.jpg",
+    "comic_py": "soushen1",
+    "isFee": false,
+    "hotNum": 0,
+    "authorTag": {
+     "id": 0,
+     "tagName": "",
+     "tagPy": ""
+    },
+    "authorTagList": [
+     {
+      "id": 0,
+      "tagName": "伍奇",
+      "tagPy": ""
+     }
+    ],
+    "copyright": 1
+   }
+  ],
+  "totalNum": 1486
+ }
+}

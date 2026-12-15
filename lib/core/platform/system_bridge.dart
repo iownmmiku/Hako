@@ -1,6 +1,9 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:flutter/services.dart';
+
+typedef WatchEvent = ({String subjectId, String title, int episode, int time});
 
 /// 和 Android 原生代码（MainActivity.kt）打交道的几件小事：选文件、存文件、打开网页、
 /// 屏幕常亮、判断是否 Wi-Fi。
@@ -8,9 +11,19 @@ import 'package:flutter/services.dart';
 /// 这些能力都很小，直接写在应用自己的通道里，省得为每一项引入一个插件。
 /// 在没有实现的平台上（桌面、测试）调用不会抛异常，而是返回“做不到”。
 class SystemBridge {
-  const SystemBridge([this._channel = const MethodChannel('mangaflow/system')]);
+  const SystemBridge([this._channel = const MethodChannel('hako/system')]);
 
   final MethodChannel _channel;
+
+  /// 读取原图的 [top, bottom) 行，返回缩放后的预乘 RGBA 像素。
+  Future<Uint8List?> readImageRegion(String path, int top, int bottom, int width, int height) =>
+      _invoke<Uint8List>('readImageRegion', <String, Object>{
+        'path': path,
+        'top': top,
+        'bottom': bottom,
+        'width': width,
+        'height': height,
+      });
 
   Future<T?> _invoke<T>(String method, [Object? arguments]) async {
     try {
@@ -35,6 +48,46 @@ class SystemBridge {
       'mimeType': mimeType,
     });
     return ok ?? false;
+  }
+
+  Future<bool> openMedia(
+    String url,
+    String mode, {
+    Map<String, String> alternatives = const <String, String>{},
+    String? subjectId,
+    String? subjectTitle,
+    int? firstEpisode,
+    Map<String, String> headers = const <String, String>{},
+    List<int> episodes = const <int>[],
+    Map<String, String> sniff = const <String, String>{},
+  }) async =>
+      await _invoke<bool>('openMedia', <String, Object>{
+        'url': url,
+        'mode': mode,
+        if (alternatives.isNotEmpty) 'alternatives': alternatives,
+        'subjectId': ?subjectId,
+        'subjectTitle': ?subjectTitle,
+        'firstEpisode': ?firstEpisode,
+        if (headers.isNotEmpty) 'headers': headers,
+        if (episodes.isNotEmpty) 'episodes': episodes,
+        if (sniff.isNotEmpty) 'sniff': sniff,
+      }) ??
+      false;
+
+  /// 一次取走原生播放器积存的分集记录。旧版通道没有这个方法。
+  Future<List<WatchEvent>> takeWatchEvents() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return const <WatchEvent>[];
+    final rows = await _invoke<List<Object?>>('takeWatchEvents');
+    return <WatchEvent>[
+      for (final row in rows ?? const <Object?>[])
+        if (row case {
+          'subjectId': String id,
+          'title': String title,
+          'episode': int n,
+          'time': int time,
+        } when id.isNotEmpty && n > 0)
+          (subjectId: id, title: title, episode: n, time: time),
+    ];
   }
 
   /// 用系统浏览器打开网址。

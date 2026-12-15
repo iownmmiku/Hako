@@ -1,0 +1,152 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../app/app_info.dart';
+import '../../app/providers.dart';
+import '../../source/loader/manifest.dart';
+import '../../source/loader/source_repository.dart';
+import '../../source/providers.dart';
+import '../shared/empty_state.dart';
+import '../shared/error_view.dart';
+import 'source_install.dart';
+
+/// 源仓库：填一个 index.json 地址，列出里面的源包，可以安装或更新。
+class SourceRepoPage extends ConsumerStatefulWidget {
+  const SourceRepoPage({super.key});
+
+  /// 仓库地址存在应用自己的键值里。
+  static const String kvOwner = '_app';
+  static const String kvKey = 'repoUrl';
+
+  @override
+  ConsumerState<SourceRepoPage> createState() => _SourceRepoPageState();
+}
+
+class _SourceRepoPageState extends ConsumerState<SourceRepoPage> {
+  final TextEditingController _url = TextEditingController();
+  List<RepoEntry>? _entries;
+  Object? _error;
+  bool _loading = false;
+  final Set<String> _installing = <String>{};
+
+  @override
+  void initState() {
+    super.initState();
+    ref.read(sourceKvDaoProvider).read(SourceRepoPage.kvOwner, SourceRepoPage.kvKey).then((saved) {
+      if (saved != null && mounted) {
+        _url.text = saved;
+        _load();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _url.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    final url = _url.text.trim();
+    if (url.isEmpty) return;
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final entries = await ref.read(sourceRepositoryProvider).fetchIndex(url);
+      await ref.read(sourceKvDaoProvider).write(SourceRepoPage.kvOwner, SourceRepoPage.kvKey, url);
+      if (mounted) setState(() => _entries = entries);
+    } catch (error) {
+      if (mounted) setState(() => _error = error);
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _install(RepoEntry entry) async {
+    setState(() => _installing.add(entry.id));
+    try {
+      final bytes = await ref.read(sourceRepositoryProvider).download(entry);
+      if (mounted) await installSourcePackage(context, ref, bytes);
+    } on ManifestException catch (error) {
+      if (mounted) await showErrorDialog(context, '安装失败', error.message);
+    } catch (error) {
+      if (mounted) await showErrorDialog(context, '下载失败', describeError(error));
+    } finally {
+      if (mounted) setState(() => _installing.remove(entry.id));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final installed = <String, String>{
+      for (final row in ref.watch(installedSourcesProvider).value ?? const []) row.id: row.version,
+    };
+    final entries = _entries;
+    return Scaffold(
+      appBar: AppBar(title: const Text('源仓库')),
+      body: Column(
+        children: <Widget>[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+            child: TextField(
+              controller: _url,
+              keyboardType: TextInputType.url,
+              decoration: InputDecoration(
+                labelText: '仓库索引地址（index.json）',
+                border: const OutlineInputBorder(),
+                suffixIcon: IconButton(onPressed: _loading ? null : _load, icon: const Icon(Icons.download)),
+              ),
+              onSubmitted: (_) => _load(),
+            ),
+          ),
+          if (_loading) const LinearProgressIndicator(),
+          Expanded(
+            child: _error != null
+                ? ErrorView(error: _error!, onRetry: _load)
+                : entries == null
+                ? const EmptyState(
+                    icon: Icons.storefront_outlined,
+                    title: '填写源仓库地址',
+                    message: '仓库是一个 index.json，列出源包的地址和 sha256。安装前会校验文件完整性。',
+                  )
+                : entries.isEmpty
+                ? const EmptyState(icon: Icons.inbox_outlined, title: '仓库里没有源')
+                : ListView.builder(
+                    itemCount: entries.length,
+                    itemBuilder: (context, index) {
+                      final entry = entries[index];
+                      final current = installed[entry.id];
+                      final upgradable = current != null &&
+                          Version.tryParse(current) != null &&
+                          Version.parse(entry.version) > Version.parse(current);
+                      final supported = entry.supportsApp(appVersion);
+                      return ListTile(
+                        title: Text(entry.name),
+                        subtitle: Text(
+                          <String>[
+                            'v${entry.version}',
+                            if (current != null) '已装 v$current',
+                            ?entry.lang,
+                            if (entry.nsfw) 'NSFW',
+                            if (!supported) '需要应用 ${entry.minAppVersion}',
+                            if (entry.description case final description?) '\n$description',
+                          ].join(' · '),
+                        ),
+                        isThreeLine: entry.description != null,
+                        trailing: _installing.contains(entry.id)
+                            ? const SizedBox.square(dimension: 24, child: CircularProgressIndicator(strokeWidth: 2))
+                            : FilledButton.tonal(
+                                onPressed: !supported || (current != null && !upgradable) ? null : () => _install(entry),
+                                child: Text(current == null ? '安装' : upgradable ? '更新' : '已是最新'),
+                              ),
+                      );
+                    },
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "id": "flamecomics",
+  "name": "Flame Comics",
+  "version": "0.1.0",
+  "minAppVersion": "0.1.0",
+  "author": "Hako",
+  "lang": "en",
+  "description": "英文漫画站，主打韩漫和网漫的官方英文版，免费阅读不用登录，国内可直连。作品表走站点自己的 JSON 接口，章节和封面来自页面里的结构化数据。",
+  "website": "https://flamecomics.xyz",
+  "nsfw": false,
+  "capabilities": ["explore", "search", "read"],
+  "rateLimit": 2
+}

@@ -13,6 +13,14 @@ function setup(responder, source = sampleSource) {
 
 const ok = (body = '') => ({ status: 200, headers: {}, body });
 
+test('SDK v1 旧入口和新入口共用注册的源与宿主存储', async () => {
+  const { runtime } = setup();
+  assert.equal(runtime.eval('__mf === __hako && __mf_bridge === __hako_bridge'), true);
+  await runtime.eval(`__mf_bridge(JSON.stringify({ op: 'setData', key: 'old', value: 7 }))`);
+  assert.equal(await runtime.eval(`__mf.invoke('loadData', '["old"]', '{}')`), 7);
+  assert.equal(await runtime.invoke('loadData', ['old']), 7);
+});
+
 test('describe 列出声明式区块，函数位置用 true 标记', () => {
   const { runtime } = setup(() => ok());
   const described = runtime.describe();

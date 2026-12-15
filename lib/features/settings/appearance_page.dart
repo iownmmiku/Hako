@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/providers.dart';
 import '../../app/theme.dart';
 import '../../core/storage/settings.dart';
+import '../shared/section_header.dart';
 
 /// 外观设置：主题模式、动态取色、主题色。
 class AppearancePage extends ConsumerWidget {
@@ -17,7 +18,7 @@ class AppearancePage extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.symmetric(vertical: 8),
         children: <Widget>[
-          _SectionHeader('主题模式'),
+          const SectionHeader('主题模式'),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: SegmentedButton<AppThemeMode>(
@@ -57,7 +58,7 @@ class AppearancePage extends ConsumerWidget {
                 .update((current) => current.copyWith(useDynamicColor: value)),
           ),
           if (!settings.useDynamicColor) ...<Widget>[
-            const _SectionHeader('主题色'),
+            const SectionHeader('主题色'),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Wrap(
@@ -83,9 +84,10 @@ class AppearancePage extends ConsumerWidget {
               ),
             ),
           ],
+          const SectionHeader('成人内容'),
           SwitchListTile(
             title: const Text('显示 NSFW 内容'),
-            subtitle: const Text('关闭后，内容源不会返回成人向的条目'),
+            subtitle: const Text('关闭后，标为成人向的内容源不会出现在发现和搜索里'),
             value: settings.showNsfw,
             onChanged: (value) => ref
                 .read(settingsProvider.notifier)
@@ -93,6 +95,7 @@ class AppearancePage extends ConsumerWidget {
           ),
           SwitchListTile(
             title: const Text('模糊 NSFW 封面'),
+            subtitle: const Text('书架、发现和搜索里，成人向作品的封面显示为模糊'),
             value: settings.blurNsfwCovers,
             onChanged: (value) => ref
                 .read(settingsProvider.notifier)
@@ -101,26 +104,6 @@ class AppearancePage extends ConsumerWidget {
                 ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _SectionHeader extends StatelessWidget {
-  const _SectionHeader(this.title);
-
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
-      child: Text(
-        title,
-        style: theme.textTheme.titleSmall?.copyWith(
-          color: theme.colorScheme.primary,
-        ),
       ),
     );
   }

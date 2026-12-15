@@ -1,0 +1,46 @@
+{
+ "code": 200,
+ "data": [
+  {
+   "id": 184990,
+   "title": "第1话 史上最倒霉穿越1",
+   "comicId": 3300,
+   "isVip": false,
+   "coin": 0,
+   "sortId": 0,
+   "picCount": 7,
+   "editTime": 1744575449,
+   "createTime": 1744575449,
+   "auditStatus": 2
+  },
+  {
+   "id": 184995,
+   "title": "第2话 史上最倒霉穿越2",
+   "comicId": 3300,
+   "isVip": false,
+   "coin": 0,
+   "sortId": 1,
+   "picCount": 8,
+   "editTime": 1744575455,
+   "createTime": 1744575455,
+   "auditStatus": 2
+  },
+  {
+   "id": 185002,
+   "title": "第3话 史上最倒霉穿越3",
+   "comicId": 3300,
+   "isVip": false,
+   "coin": 0,
+   "sortId": 2,
+   "picCount": 8,
+   "editTime": 1744575461,
+   "createTime": 1744575461,
+   "auditStatus": 2
+  }
+ ],
+ "pagination": {
+  "current": 1,
+  "size": 791,
+  "total": 3
+ }
+}

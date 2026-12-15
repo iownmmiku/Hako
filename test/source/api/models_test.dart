@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mangaflow/source/api/manga_source.dart';
-import 'package:mangaflow/source/api/models.dart';
-import 'package:mangaflow/source/api/source_spec.dart';
+import 'package:hako/source/api/manga_source.dart';
+import 'package:hako/source/api/models.dart';
+import 'package:hako/source/api/source_spec.dart';
 
 void main() {
   group('宽容解析', () {

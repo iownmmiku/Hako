@@ -9,7 +9,7 @@ const preludePath = new URL('../../assets/source_sdk/prelude.js', import.meta.ur
 /** 创建一个加载了 SDK 的独立 JS 上下文。 */
 export function createRuntime(bridge) {
   const context = vm.createContext({
-    __mf_bridge: bridge,
+    __hako_bridge: bridge,
     console,
   });
   vm.runInContext(fs.readFileSync(preludePath, 'utf8'), context, {
@@ -28,12 +28,12 @@ export function createRuntime(bridge) {
     /** 调用源方法，与 Dart 侧的调用方式一致：参数和上下文走 JSON 字符串，
         返回值也会像真实链路一样经过一次 JSON 往返。 */
     async invoke(path, args = [], contextInfo = {}) {
-      const invokeFn = vm.runInContext('globalThis.__mf.invoke', context);
+      const invokeFn = vm.runInContext('globalThis.__hako.invoke', context);
       const result = await invokeFn(path, JSON.stringify(args), JSON.stringify(contextInfo));
       return JSON.parse(JSON.stringify(result === undefined ? null : result));
     },
     describe() {
-      return JSON.parse(JSON.stringify(vm.runInContext('globalThis.__mf.describe()', context)));
+      return JSON.parse(JSON.stringify(vm.runInContext('globalThis.__hako.describe()', context)));
     },
   };
 }
@@ -48,6 +48,7 @@ export function createFakeHost(responder = () => ({ status: 200, headers: {}, bo
   const data = new Map();
   const settings = new Map();
   const state = { account: null };
+  const imageHeaders = new Map();
 
   async function bridge(json) {
     const message = JSON.parse(json);
@@ -77,6 +78,10 @@ export function createFakeHost(responder = () => ({ status: 200, headers: {}, bo
       case 'saveAccount':
         state.account = message.data;
         return 'true';
+      case 'setImageHeaders':
+        if (message.headers && Object.keys(message.headers).length) imageHeaders.set(message.prefix, message.headers);
+        else imageHeaders.delete(message.prefix);
+        return 'true';
       case 'setCookies':
       case 'getCookies':
         return JSON.stringify({ cookies: [] });
@@ -85,7 +90,7 @@ export function createFakeHost(responder = () => ({ status: 200, headers: {}, bo
     }
   }
 
-  return { bridge, calls, logs, data, settings, state };
+  return { bridge, calls, logs, data, settings, state, imageHeaders };
 }
 
 /** 一个最简单的示例源，供 SDK 自身的测试使用。 */

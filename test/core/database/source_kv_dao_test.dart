@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mangaflow/core/database/app_db.dart';
-import 'package:mangaflow/core/database/daos/source_kv_dao.dart';
+import 'package:hako/core/database/app_db.dart';
+import 'package:hako/core/database/daos/source_kv_dao.dart';
 
 void main() {
   late AppDb db;

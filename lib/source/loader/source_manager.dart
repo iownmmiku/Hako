@@ -30,7 +30,19 @@ class SourceManager {
   });
 
   /// 随应用发布的内置源，位于 `assets/sources/<id>/`。
-  static const List<String> builtinIds = <String>['mangadex', 'bangumi'];
+  static const List<String> builtinIds = <String>[
+    'mangadex',
+    'zaimanhua',
+    'dongmanmanhua',
+    'dm5',
+    'kkk',
+    'weebcentral',
+    'flamecomics',
+    'manwaba',
+    'komga',
+    'lanraragi',
+    'bangumi',
+  ];
 
   /// 单个源包解压后的大小上限。
   static const int maxPackageBytes = 20 * 1024 * 1024;
@@ -126,7 +138,7 @@ class SourceManager {
     }
     final manifest = SourceManifest.parse(utf8.decode(manifestBytes, allowMalformed: true));
     if (!manifest.supportsApp(appVersion)) {
-      throw ManifestException('这个源需要 MangaFlow ${manifest.minAppVersion} 或更高版本');
+      throw ManifestException('这个源需要次元匣 ${manifest.minAppVersion} 或更高版本');
     }
     final existing = await find(manifest.id);
     if (existing != null && existing.isBuiltin) {
@@ -162,7 +174,7 @@ class SourceManager {
         id: manifest.id,
         name: manifest.name,
         version: manifest.version,
-        enabled: Value(existing?.enabled ?? !manifest.nsfw),
+        enabled: Value(existing?.enabled ?? (manifest.enabledByDefault && !manifest.nsfw)),
         isBuiltin: Value(builtin),
         sortOrder: Value(existing?.sortOrder ?? sortOrder ?? (await _nextSortOrder())),
         entryPath: p.join(target.path, 'main.js'),
@@ -221,7 +233,7 @@ class SourceManager {
     final row = await find(id);
     if (row == null) throw StateError('没有安装内容源 $id');
     if (!row.enabled) throw StateError('内容源 ${row.name} 已停用');
-    final script = await File(row.entryPath).readAsString();
+    final script = await _scriptFile(row).readAsString();
     return createSource(SourceManifest.parse(row.manifest), script);
   }
 
@@ -229,7 +241,14 @@ class SourceManager {
   Future<String> readScript(String id) async {
     final row = await find(id);
     if (row == null) throw StateError('没有安装内容源 $id');
-    return File(row.entryPath).readAsString();
+    return _scriptFile(row).readAsString();
+  }
+
+  /// 源脚本文件。从备份恢复到另一台设备时记录里的绝对路径会失效，这时到源目录里找。
+  File _scriptFile(InstalledSource row) {
+    final recorded = File(row.entryPath);
+    if (recorded.existsSync()) return recorded;
+    return File(p.join(sourcesDir.path, row.id, 'main.js'));
   }
 
   /// 丢掉已加载的源，下次 [open] 时重新读脚本。调试台“重载”用。

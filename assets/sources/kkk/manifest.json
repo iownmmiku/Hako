@@ -1,0 +1,18 @@
+{
+  "id": "kkk",
+  "name": "极速漫画",
+  "version": "0.1.1",
+  "minAppVersion": "0.1.0",
+  "author": "Hako",
+  "lang": "zh",
+  "description": "和动漫屋同属漫迷的极速漫画（1kkk.com），免费章节不用登录。正文图要从话页里的签名参数换区：先取 DM5_VIEWSIGN，再调 chapterfun.ashx 拿图，所以要电脑版 UA、也固定了 Referer。",
+  "website": "https://www.1kkk.com",
+  "nsfw": false,
+  "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
+  "capabilities": [
+    "explore",
+    "search",
+    "read"
+  ],
+  "rateLimit": 3
+}

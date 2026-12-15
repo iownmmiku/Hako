@@ -14,7 +14,7 @@ Future<void> main() async {
         settingsStoreProvider.overrideWithValue(core.settings),
         appDbProvider.overrideWithValue(core.db),
       ],
-      child: const MangaFlowApp(),
+      child: const HakoApp(),
     ),
   );
 }

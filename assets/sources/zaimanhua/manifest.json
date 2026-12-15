@@ -1,0 +1,13 @@
+{
+  "id": "zaimanhua",
+  "name": "再漫画",
+  "version": "0.1.0",
+  "minAppVersion": "0.1.0",
+  "author": "Hako",
+  "lang": "zh",
+  "description": "原动漫之家漫画站，国内可直连。不登录即可浏览、搜索和阅读大部分作品。",
+  "website": "https://www.zaimanhua.com",
+  "nsfw": false,
+  "capabilities": ["explore", "search", "read"],
+  "rateLimit": 4
+}

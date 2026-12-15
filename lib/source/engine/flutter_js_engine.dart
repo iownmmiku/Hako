@@ -7,21 +7,21 @@ import 'package:flutter_js/quickjs/quickjs_runtime2.dart';
 import 'js_engine.dart';
 
 /// 装在预置脚本之前的适配代码。预置脚本只认一个全局函数
-/// `__mf_bridge(payloadJson) -> Promise<string>`，这里把它接到 flutter_js 上：
-/// 请求同步交给 Dart（`__mf_host_send`），结果稍后由 Dart 推回去（`__mf_host_settle`）。
+/// `__hako_bridge(payloadJson) -> Promise<string>`，这里把它接到 flutter_js 上：
+/// 请求同步交给 Dart（`__hako_host_send`），结果稍后由 Dart 推回去（`__hako_host_settle`）。
 const String _bridgeShim = r'''
 (function (global) {
   'use strict';
   var seq = 0;
   var pending = new Map();
-  global.__mf_bridge = function (payloadJson) {
+  global.__hako_bridge = function (payloadJson) {
     return new Promise(function (resolve, reject) {
       var id = String(++seq);
       pending.set(id, { resolve: resolve, reject: reject });
-      __mf_host_send(id, payloadJson);
+      __hako_host_send(id, payloadJson);
     });
   };
-  global.__mf_host_settle = function (id, envelopeJson) {
+  global.__hako_host_settle = function (id, envelopeJson) {
     var entry = pending.get(id);
     if (!entry) return;
     pending.delete(id);
@@ -32,6 +32,10 @@ const String _bridgeShim = r'''
       entry.reject(new SourceError(envelope.message, 'host'));
     }
   };
+  // SDK v1 的旧入口共用同一组请求编号和回调。
+  global.__mf_host_send = global.__hako_host_send;
+  global.__mf_host_settle = global.__hako_host_settle;
+  global.__mf_bridge = global.__hako_bridge;
 })(globalThis);
 ''';
 
@@ -61,7 +65,7 @@ class FlutterJsEngine implements JsEngine {
     _onWarning = onWarning;
     final setGlobal = _rt.localContext['setToGlobalObject'] as JSInvokable;
     setGlobal.invoke([
-      '__mf_host_send',
+      '__hako_host_send',
       (String id, String payloadJson) {
         _onSend(bridge, id, payloadJson);
         return null;
@@ -180,7 +184,7 @@ class FlutterJsEngine implements JsEngine {
   void _settle(String id, String envelopeJson) {
     if (_disposed) return;
     final result = _rt.evaluate(
-      'globalThis.__mf_host_settle(${jsonEncode(id)}, ${jsonEncode(envelopeJson)})',
+      'globalThis.__hako_host_settle(${jsonEncode(id)}, ${jsonEncode(envelopeJson)})',
     );
     // 结果推回去之后立刻把事件循环跑完，脚本里 await 后面的代码才会继续。
     _rt.executePendingJob();

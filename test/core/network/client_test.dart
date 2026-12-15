@@ -3,11 +3,11 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mangaflow/core/database/app_db.dart';
-import 'package:mangaflow/core/log/logger.dart';
-import 'package:mangaflow/core/network/client.dart';
-import 'package:mangaflow/core/network/proxy.dart';
-import 'package:mangaflow/core/storage/settings_store.dart';
+import 'package:hako/core/database/app_db.dart';
+import 'package:hako/core/log/logger.dart';
+import 'package:hako/core/network/client.dart';
+import 'package:hako/core/network/proxy.dart';
+import 'package:hako/core/storage/settings_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _NoProxyReader implements SystemProxyReader {
@@ -99,6 +99,49 @@ void main() {
     final client = await http.clientFor('ua');
     await client.get<String>('$baseUrl/echo');
     expect(lastUserAgent, AppHttpClient.defaultUserAgent);
+  });
+
+  test('图片等不经过源脚本的请求用源在清单里声明的 UA', () async {
+    final lookups = <String>[];
+    final withAgents = AppHttpClient(
+      settings: settings,
+      kv: db.sourceKvDao,
+      log: log,
+      requestLog: requestLog,
+      proxyResolver: ProxyResolver(reader: _NoProxyReader()),
+      sourceUserAgent: (id) async {
+        lookups.add(id);
+        return id == 'declared' ? 'Hako/test' : null;
+      },
+    );
+    addTearDown(withAgents.dispose);
+
+    await (await withAgents.clientFor('declared', limiterKey: 'declared#images')).get<String>('$baseUrl/echo');
+    expect(lastUserAgent, 'Hako/test');
+    await (await withAgents.clientFor('declared')).get<String>('$baseUrl/echo');
+    expect(lookups, <String>['declared'], reason: '查到的 UA 记下来，不重复查');
+
+    await (await withAgents.clientFor('plain')).get<String>('$baseUrl/echo');
+    expect(lastUserAgent, AppHttpClient.defaultUserAgent);
+
+    // 显式传入的 UA 优先。
+    await (await withAgents.clientFor('declared', userAgent: 'Explicit/1')).get<String>('$baseUrl/echo');
+    expect(lastUserAgent, 'Explicit/1');
+  });
+
+  test('Bangumi 连不上时直接说明需要代理，别的站照常提示', () {
+    for (final url in <String>['https://api.bgm.tv/v0/subjects/1', 'https://lain.bgm.tv/pic/a.jpg', 'https://bangumi.tv/']) {
+      final text = describeNetworkError(NetworkException(NetworkErrorKind.tls, 'reset', url: url));
+      expect(text, contains('Bangumi 在中国大陆无法直连'), reason: url);
+    }
+    expect(
+      describeNetworkError(const NetworkException(NetworkErrorKind.http, 'x', statusCode: 404, url: 'https://api.bgm.tv/v0')),
+      '服务器返回了 404',
+    );
+    expect(
+      describeNetworkError(const NetworkException(NetworkErrorKind.connection, 'x', url: 'https://notbgm.tv/')),
+      '无法连接服务器，可能需要代理才能访问',
+    );
   });
 
   test('请求会进入请求记录', () async {

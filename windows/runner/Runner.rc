@@ -90,12 +90,12 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "com.miku" "\0"
-            VALUE "FileDescription", "mangaflow" "\0"
+            VALUE "FileDescription", "Hako" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "mangaflow" "\0"
+            VALUE "InternalName", "hako" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 com.miku. All rights reserved." "\0"
-            VALUE "OriginalFilename", "mangaflow.exe" "\0"
-            VALUE "ProductName", "mangaflow" "\0"
+            VALUE "OriginalFilename", "hako.exe" "\0"
+            VALUE "ProductName", "Hako" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

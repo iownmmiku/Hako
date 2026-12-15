@@ -1,12 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mangaflow/source/loader/manifest.dart';
+import 'package:hako/source/loader/manifest.dart';
 
 void main() {
   group('SourceManifest', () {
     const valid = '''
 {"id":"mangadex","name":"MangaDex","version":"1.2.0","minAppVersion":"0.1.0",
  "lang":"multi","nsfw":false,"capabilities":["explore","search","read"],"rateLimit":4,
- "userAgent":"MangaFlow/0.1.0"}
+ "userAgent":"Hako/0.1.0"}
 ''';
 
     test('解析合法的清单', () {
@@ -15,7 +15,7 @@ void main() {
       expect(manifest.name, 'MangaDex');
       expect(manifest.version, '1.2.0');
       expect(manifest.rateLimit, 4.0);
-      expect(manifest.userAgent, 'MangaFlow/0.1.0');
+      expect(manifest.userAgent, 'Hako/0.1.0');
       expect(manifest.canRead, true);
       expect(manifest.canTrack, false);
       expect(manifest.nsfw, false);

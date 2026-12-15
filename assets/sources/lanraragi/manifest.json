@@ -1,0 +1,14 @@
+{
+  "id": "lanraragi",
+  "name": "LANraragi",
+  "version": "0.1.0",
+  "minAppVersion": "0.1.0",
+  "author": "Hako",
+  "lang": "multi",
+  "description": "连接你自己搭的 LANraragi 漫画库。在源设置里填服务器地址和 API Key 后即可浏览、搜索和阅读。",
+  "website": "https://github.com/Difegue/LANraragi",
+  "nsfw": false,
+  "enabledByDefault": false,
+  "capabilities": ["explore", "search", "read", "login"],
+  "rateLimit": 8
+}

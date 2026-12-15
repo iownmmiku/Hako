@@ -4,10 +4,10 @@ import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mangaflow/core/database/app_db.dart';
-import 'package:mangaflow/core/log/logger.dart';
-import 'package:mangaflow/source/loader/manifest.dart';
-import 'package:mangaflow/source/loader/source_manager.dart';
+import 'package:hako/core/database/app_db.dart';
+import 'package:hako/core/log/logger.dart';
+import 'package:hako/source/loader/manifest.dart';
+import 'package:hako/source/loader/source_manager.dart';
 
 import '../../support/fake_source.dart';
 
@@ -37,7 +37,7 @@ void main() {
 
   setUp(() async {
     db = AppDb.inMemory();
-    dir = await Directory.systemTemp.createTemp('mf_sources_');
+    dir = await Directory.systemTemp.createTemp('hako_sources_');
     created = <FakeSource>[];
     // 内置源直接读工程里的真实资源文件。
     assets = <String, String>{};
@@ -61,16 +61,62 @@ void main() {
     await dir.delete(recursive: true);
   });
 
-  test('首次启动安装两个内置源，再次启动不重复安装', () async {
+  test('首次启动安装全部内置源，再次启动不重复安装', () async {
     await manager.installBuiltins();
     final rows = await manager.all();
-    expect(rows.map((r) => r.id), <String>['mangadex', 'bangumi']);
-    expect(rows.every((r) => r.isBuiltin && r.enabled), true);
+    expect(rows.map((r) => r.id), <String>[
+      'mangadex',
+      'zaimanhua',
+      'dongmanmanhua',
+      'dm5',
+      'kkk',
+      'weebcentral',
+      'flamecomics',
+      'manwaba',
+      'komga',
+      'lanraragi',
+      'bangumi',
+    ]);
+    expect(rows.every((r) => r.isBuiltin), true);
+    // 成人向的漫蛙、要先填服务器的 Komga 和 LANraragi 默认停用。
+    expect(<String, bool>{for (final r in rows) r.id: r.enabled}, <String, bool>{
+      'mangadex': true,
+      'zaimanhua': true,
+      'dongmanmanhua': true,
+      'dm5': true,
+      'kkk': true,
+      'weebcentral': true,
+      'flamecomics': true,
+      'manwaba': false,
+      'komga': false,
+      'lanraragi': false,
+      'bangumi': true,
+    });
     expect(File(rows.first.entryPath).readAsStringSync(), contains('registerSource(MangaDex)'));
 
     final installedAt = rows.first.updatedAt;
     await manager.installBuiltins();
     expect((await manager.find('mangadex'))!.updatedAt, installedAt);
+  });
+
+  test('两款内置源从改名前的版本升级，保留用户的停用设置', () async {
+    assets['assets/sources/mangadex/manifest.json'] = _manifest('mangadex', '0.1.0');
+    assets['assets/sources/bangumi/manifest.json'] = _manifest('bangumi', '0.3.1');
+    await manager.installBuiltins();
+    await manager.setEnabled('bangumi', false);
+    assets.clear();
+
+    await manager.installBuiltins();
+    final dex = SourceManifest.parse((await manager.find('mangadex'))!.manifest);
+    final bangumi = (await manager.find('bangumi'))!;
+    final bgm = SourceManifest.parse(bangumi.manifest);
+    expect(Version.parse(dex.version) > Version.parse('0.1.0'), isTrue);
+    expect(Version.parse(bgm.version) > Version.parse('0.3.1'), isTrue);
+    expect(dex.author, 'Hako');
+    expect(bgm.author, 'Hako');
+    expect(dex.userAgent, 'Hako/0.1.0');
+    expect(bgm.userAgent, 'Hako/0.1.0 (Android media app)');
+    expect(bangumi.enabled, isFalse);
   });
 
   test('内置源版本更高时升级，保留用户的停用设置', () async {

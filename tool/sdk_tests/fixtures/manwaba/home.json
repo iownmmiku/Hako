@@ -1,0 +1,62 @@
+{
+ "code": 200,
+ "msg": "success",
+ "data": {
+  "comicList": [
+   {
+    "id": 94789,
+    "pic": "https://52.128.238.250:5367/en_images/202605/cover/94789.jpg",
+    "title": "Mr. A's Farm (台版)",
+    "tags": "韩漫,19r,完整版,色气受",
+    "author": "나쵸소년",
+    "type": "comic",
+    "tagUp": 2
+   },
+   {
+    "id": 94398,
+    "pic": "https://52.128.238.250:5367/en_images/202611/cover/32f0996f466c449d899d7019db231bc5.jpg",
+    "title": "魔咒 (完整版)",
+    "tags": "韩漫,19r,完整版,执著攻",
+    "author": "밍과",
+    "type": "comic",
+    "tagUp": 0
+   }
+  ],
+  "gufengList": [
+   {
+    "id": 65343,
+    "pic": "https://52.128.238.250:5367/en_images/202612/cover/5f12e4b71aaf43fa9684f3ccadc84993.jpg",
+    "title": "哈啰！我的红豆奶油 (台版)",
+    "tags": "韩漫,15r,完整版,台版",
+    "author": "박유나",
+    "type": "comic",
+    "tagUp": 1
+   }
+  ],
+  "xuanhuanList": [
+   {
+    "id": 1273,
+    "pic": "https://52.128.238.250:5367/en_images/202612/cover/129a95fa834a4dd695cf021d90ff0b86.jpg",
+    "title": "炮灰闺女的生存方式",
+    "tags": "古风,亲情,逆袭",
+    "author": "流浪草工作室, 乌里丑丑, 阅文集团潇湘书院, 喆",
+    "type": "comic",
+    "tagUp": 1
+   }
+  ],
+  "xiaoyuanList": [
+   {
+    "id": 108,
+    "pic": "https://52.128.238.250:5367/en_images/202612/cover/e355f5db18e6415b98e85ffef96bac45.jpg",
+    "title": "说谎的小狗会被吃掉的",
+    "tags": "校园,狡猾攻,可爱受,多cp",
+    "author": "_Px_",
+    "type": "comic",
+    "tagUp": 0
+   }
+  ],
+  "page": 1,
+  "pageSize": 6,
+  "total": 600
+ }
+}

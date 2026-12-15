@@ -1,5 +1,5 @@
 /*
- * MangaFlow Source SDK v1
+ * Hako Source SDK v1
  *
  * 每个内容源脚本执行之前，宿主都会先注入这段代码。
  * 它提供三样东西：
@@ -8,11 +8,15 @@
  *   3. Source 基类和源的注册、调用入口
  *
  * 宿主必须先提供一个全局函数：
- *   globalThis.__mf_bridge(payloadJson: string) -> Promise<string>
+ *   globalThis.__hako_bridge(payloadJson: string) -> Promise<string>
  * 参数和返回值都是 JSON 字符串，这样换成别的 JS 引擎时只需要重写这一个函数。
  */
 (function (global) {
   'use strict';
+
+  // 兼容只提供旧桥的宿主，以及直接调用旧桥的 SDK v1 脚本。
+  if (!global.__hako_bridge) global.__hako_bridge = global.__mf_bridge;
+  if (!global.__mf_bridge) global.__mf_bridge = global.__hako_bridge;
 
   // ─────────────── 错误类型 ───────────────
 
@@ -187,7 +191,7 @@
   // ─────────────── 与宿主通信 ───────────────
 
   async function callHost(op, payload) {
-    const raw = await global.__mf_bridge(
+    const raw = await global.__hako_bridge(
       JSON.stringify(Object.assign({ op: op }, payload || {})),
     );
     if (raw === undefined || raw === null || raw === '') return null;
@@ -402,6 +406,12 @@
       this.__context.account = data;
       await callHost('saveAccount', { data: data });
     }
+
+    /** 封面和阅读图片由宿主直接下载，不经过脚本。图片要鉴权时用它登记请求头：
+     * 地址以 prefix 开头的图片请求都会带上 headers。传空对象取消登记；退出登录时宿主会清掉。 */
+    setImageHeaders(prefix, headers) {
+      return callHost('setImageHeaders', { prefix: prefix, headers: headers || {} });
+    }
   }
 
   // ─────────────── 源的注册与调用 ───────────────
@@ -540,12 +550,13 @@
     return result === undefined ? null : result;
   }
 
-  global.__mf = {
+  global.__hako = {
     version: 1,
     registerSource: registerSource,
     describe: describe,
     invoke: invoke,
   };
+  global.__mf = global.__hako;
 
   global.registerSource = registerSource;
   global.Source = Source;

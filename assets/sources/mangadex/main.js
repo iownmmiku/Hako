@@ -1,5 +1,5 @@
 /*
- * MangaDex 内容源（MangaFlow 内置）
+ * MangaDex 内容源（Hako 内置）
  *
  * 接口文档：https://api.mangadex.org/docs/
  * - 列表与搜索：GET /manga
@@ -164,15 +164,25 @@ class MangaDex extends Source {
       if (sort === 'relevance' && !(keyword && keyword.trim())) sort = 'followedCount';
       const status = options && options[1];
       const demographic = options && options[2];
-      return this.listManga(
+      const title = keyword ? keyword.trim() : '';
+      const result = await this.listManga(
         {
-          title: keyword ? keyword.trim() : undefined,
+          title: title || undefined,
           ['order[' + sort + ']']: 'desc',
           'status': status && status !== 'any' ? [status] : undefined,
           'publicationDemographic': demographic && demographic !== 'any' ? [demographic] : undefined,
         },
         page,
       );
+      // 只是被语言条件筛空了时说清楚：不少作品（海贼王、芙莉莲等）在 MangaDex 上没有中文翻译。
+      if (page === 1 && title && result.comics.length === 0 && this.languages) {
+        const any = await this.api('/manga?' + query({ limit: 1, title: title, contentRating: this.contentRatings }));
+        if (any && any.total > 0) {
+          throw new SourceError('MangaDex 上有 ' + any.total + ' 部相关作品，但没有所选语言的翻译。' +
+            '可以在源设置的「章节语言」里改成 English 或「全部语言」再搜');
+        }
+      }
+      return result;
     },
   };
 

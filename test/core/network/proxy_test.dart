@@ -1,6 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mangaflow/core/network/proxy.dart';
+import 'package:hako/core/network/proxy.dart';
 
 class _FakeReader implements SystemProxyReader {
   _FakeReader(this.value);
@@ -85,7 +85,7 @@ void main() {
   });
 
   group('MethodChannelSystemProxyReader', () {
-    const channel = MethodChannel('mangaflow/system');
+    const channel = MethodChannel('hako/system');
 
     tearDown(() {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
