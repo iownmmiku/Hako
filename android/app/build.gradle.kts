@@ -49,6 +49,14 @@ android {
                 signingConfigs.getByName(if (hasReleaseKeystore) "release" else "debug")
         }
     }
+
+    // 原生库压缩后放进 APK（libtorrent4j、Flutter 引擎等合计 40 MB 左右，压缩后不到一半）。
+    // APK 在 GitHub 上分发，下载体积小一半更重要；代价是安装时系统要解压一份，占用空间多一些。
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
 }
 
 kotlin {

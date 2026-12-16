@@ -128,6 +128,7 @@ class AppSettings {
     this.proxyPort = 0,
     this.requestTimeoutSeconds = 30,
     this.developerMode = false,
+    this.autoCheckUpdates = true,
     this.updateIntervalHours = 6,
     this.updateOnLaunch = true,
     this.downloadConcurrency = 3,
@@ -199,6 +200,9 @@ class AppSettings {
 
   // —— 内容源 ——
   final bool developerMode;
+
+  /// 启动时检查次元匣新版本和内容源更新。
+  final bool autoCheckUpdates;
 
   // —— 追更 ——
   final int updateIntervalHours;
@@ -326,6 +330,7 @@ class AppSettings {
         d.requestTimeoutSeconds,
       ),
       developerMode: _bool(json['developerMode'], d.developerMode),
+      autoCheckUpdates: _bool(json['autoCheckUpdates'], d.autoCheckUpdates),
       updateIntervalHours: _int(
         json['updateIntervalHours'],
         d.updateIntervalHours,
@@ -413,6 +418,7 @@ class AppSettings {
     'proxyPort': proxyPort,
     'requestTimeoutSeconds': requestTimeoutSeconds,
     'developerMode': developerMode,
+    'autoCheckUpdates': autoCheckUpdates,
     'updateIntervalHours': updateIntervalHours,
     'updateOnLaunch': updateOnLaunch,
     'downloadConcurrency': downloadConcurrency,
@@ -481,6 +487,7 @@ class AppSettings {
     int? proxyPort,
     int? requestTimeoutSeconds,
     bool? developerMode,
+    bool? autoCheckUpdates,
     int? updateIntervalHours,
     bool? updateOnLaunch,
     int? downloadConcurrency,
@@ -540,6 +547,7 @@ class AppSettings {
       requestTimeoutSeconds:
           requestTimeoutSeconds ?? this.requestTimeoutSeconds,
       developerMode: developerMode ?? this.developerMode,
+      autoCheckUpdates: autoCheckUpdates ?? this.autoCheckUpdates,
       updateIntervalHours: updateIntervalHours ?? this.updateIntervalHours,
       updateOnLaunch: updateOnLaunch ?? this.updateOnLaunch,
       downloadConcurrency: downloadConcurrency ?? this.downloadConcurrency,

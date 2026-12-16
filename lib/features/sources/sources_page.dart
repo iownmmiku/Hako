@@ -8,6 +8,7 @@ import '../../core/database/app_db.dart';
 import '../../source/providers.dart';
 import '../shared/empty_state.dart';
 import '../shared/error_view.dart';
+import '../updates/app_updates.dart';
 import 'nsfw_access.dart';
 import 'source_install.dart';
 
@@ -53,8 +54,50 @@ class SourcesPage extends ConsumerWidget {
               )
             : ListView(
                 padding: const EdgeInsets.symmetric(vertical: 8),
-                children: <Widget>[for (final row in rows) _SourceTile(row: row)],
+                children: <Widget>[const _UpdatesCard(), for (final row in rows) _SourceTile(row: row)],
               ),
+      ),
+    );
+  }
+}
+
+/// 官方源仓库（或用户填的仓库）里有新版本时，在列表顶上提示，可以一次全部更新。
+class _UpdatesCard extends ConsumerStatefulWidget {
+  const _UpdatesCard();
+
+  @override
+  ConsumerState<_UpdatesCard> createState() => _UpdatesCardState();
+}
+
+class _UpdatesCardState extends ConsumerState<_UpdatesCard> {
+  bool _updating = false;
+
+  Future<void> _updateAll() async {
+    final entries = ref.read(updateHintsProvider).sources;
+    setState(() => _updating = true);
+    final failures = await ref.read(updateHintsProvider.notifier).installSources(entries);
+    if (!mounted) return;
+    setState(() => _updating = false);
+    if (failures.isEmpty) {
+      showMessage(context, '已更新 ${entries.length} 个源');
+    } else {
+      await showErrorDialog(context, '有 ${failures.length} 个源没更新成功', failures.join('\n'));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final updates = ref.watch(updateHintsProvider.select((hints) => hints.sources));
+    if (updates.isEmpty) return const SizedBox.shrink();
+    return Card(
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      child: ListTile(
+        leading: const Icon(Icons.system_update_alt),
+        title: Text('${updates.length} 个源有新版本'),
+        subtitle: Text(<String>[for (final entry in updates) '${entry.name} v${entry.version}'].join('、')),
+        trailing: _updating
+            ? const SizedBox.square(dimension: 24, child: CircularProgressIndicator(strokeWidth: 2))
+            : FilledButton.tonal(onPressed: _updateAll, child: const Text('全部更新')),
       ),
     );
   }

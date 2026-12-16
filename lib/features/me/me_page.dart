@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/app.dart';
 import '../../app/providers.dart';
 import '../downloads/download_service.dart';
+import '../updates/app_updates.dart';
 
 /// “我的”：设置、工具和关于的入口。
 class MePage extends ConsumerWidget {
@@ -14,10 +15,13 @@ class MePage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(settingsProvider);
     final queue = ref.watch(downloadQueueProvider).value?.length ?? 0;
-    Widget entry(IconData icon, String title, String route, {String? subtitle}) => ListTile(
-      leading: Icon(icon),
+    final hints = ref.watch(updateHintsProvider);
+    Widget entry(IconData icon, String title, String route, {String? subtitle, bool highlight = false}) => ListTile(
+      leading: Badge(isLabelVisible: highlight, child: Icon(icon)),
       title: Text(title),
-      subtitle: subtitle == null ? null : Text(subtitle),
+      subtitle: subtitle == null
+          ? null
+          : Text(subtitle, style: highlight ? TextStyle(color: Theme.of(context).colorScheme.primary) : null),
       trailing: const Icon(Icons.chevron_right),
       onTap: () => context.push(route),
     );
@@ -26,7 +30,13 @@ class MePage extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.symmetric(vertical: 8),
         children: <Widget>[
-          entry(Icons.extension_outlined, '内容源', AppRoutes.sources, subtitle: '安装、启用、设置、登录'),
+          entry(
+            Icons.extension_outlined,
+            '内容源',
+            AppRoutes.sources,
+            subtitle: hints.sources.isEmpty ? '安装、启用、设置、登录' : '${hints.sources.length} 个源有新版本',
+            highlight: hints.sources.isNotEmpty,
+          ),
           entry(Icons.video_library_outlined, '番剧源', AppRoutes.animeSources, subtitle: '网页源订阅、Jellyfin / Emby、蜜柑计划'),
           entry(
             Icons.download_outlined,
@@ -45,7 +55,13 @@ class MePage extends ConsumerWidget {
           if (settings.developerMode)
             entry(Icons.terminal, '内容源调试台', AppRoutes.debugger(), subtitle: '调用源的方法、查看请求和日志'),
           entry(Icons.bug_report_outlined, '诊断', AppRoutes.diagnostics, subtitle: '查看和导出运行日志'),
-          entry(Icons.info_outline, '关于次元匣', AppRoutes.about),
+          entry(
+            Icons.info_outline,
+            '关于次元匣',
+            AppRoutes.about,
+            subtitle: hints.release == null ? null : '有新版本 ${hints.release!.version}',
+            highlight: hints.release != null,
+          ),
         ],
       ),
     );

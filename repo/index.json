@@ -1,0 +1,127 @@
+{
+  "name": "次元匣官方源",
+  "sources": [
+    {
+      "id": "bangumi",
+      "name": "Bangumi 番组计划",
+      "version": "0.3.3",
+      "url": "bangumi-0.3.3.zip",
+      "sha256": "8d832082a2730cb1d0a297fe2500672d14c6d212d97b3a92f9c474b93f238413",
+      "description": "动画、漫画与小说目录，提供评分分布、短评、长评、讨论、收藏及进度同步。",
+      "author": "Hako",
+      "lang": "zh",
+      "minAppVersion": "0.1.0"
+    },
+    {
+      "id": "dm5",
+      "name": "动漫屋",
+      "version": "0.1.1",
+      "url": "dm5-0.1.1.zip",
+      "sha256": "3446c1909a03f796285cdb34b0f5036d6a6b4d36f68deb326be6544de2f397f8",
+      "description": "国内老牌在线漫画站，免费章节不用登录。正文图要带章节页里给出的 cid 与 key，且只有电脑版页面才给，所以这个源固定用电脑版 UA。",
+      "author": "Hako",
+      "lang": "zh",
+      "minAppVersion": "0.1.0"
+    },
+    {
+      "id": "dongmanmanhua",
+      "name": "咚漫",
+      "version": "0.1.0",
+      "url": "dongmanmanhua-0.1.0.zip",
+      "sha256": "411a0be1836ac548f3f179e69c997a8feb06ec21eb2135d52de95793458f90bf",
+      "description": "LINE 旗下咚漫的简体中文站，正版条漫，每日更新，免费章节可直接阅读，国内可直连。",
+      "author": "Hako",
+      "lang": "zh",
+      "minAppVersion": "0.1.0"
+    },
+    {
+      "id": "flamecomics",
+      "name": "Flame Comics",
+      "version": "0.1.0",
+      "url": "flamecomics-0.1.0.zip",
+      "sha256": "9dede33c80a57f28a47b267c6296952dadda189ed7b60eaad3e529d44bcaeaa1",
+      "description": "英文漫画站，主打韩漫和网漫的官方英文版，免费阅读不用登录，国内可直连。作品表走站点自己的 JSON 接口，章节和封面来自页面里的结构化数据。",
+      "author": "Hako",
+      "lang": "en",
+      "minAppVersion": "0.1.0"
+    },
+    {
+      "id": "kkk",
+      "name": "极速漫画",
+      "version": "0.1.1",
+      "url": "kkk-0.1.1.zip",
+      "sha256": "316865ac0cf03e8e19636849ae31469067d636bacccdcde6f8add78ce6b2c836",
+      "description": "和动漫屋同属漫迷的极速漫画（1kkk.com），免费章节不用登录。正文图要从话页里的签名参数换区：先取 DM5_VIEWSIGN，再调 chapterfun.ashx 拿图，所以要电脑版 UA、也固定了 Referer。",
+      "author": "Hako",
+      "lang": "zh",
+      "minAppVersion": "0.1.0"
+    },
+    {
+      "id": "komga",
+      "name": "Komga",
+      "version": "0.1.0",
+      "url": "komga-0.1.0.zip",
+      "sha256": "0d2f4ee00b3b743484e038f854b75da495fc3b62f59c2f106c82b9b3cccad2b6",
+      "description": "连接你自己搭的 Komga 漫画服务器。在源设置里填服务器地址和 Komga 账号后即可浏览、搜索和阅读。",
+      "author": "Hako",
+      "lang": "multi",
+      "minAppVersion": "0.1.0"
+    },
+    {
+      "id": "lanraragi",
+      "name": "LANraragi",
+      "version": "0.1.0",
+      "url": "lanraragi-0.1.0.zip",
+      "sha256": "e233f20978163233e56146123a8ed2bc1529abce3e35090a072a244af23ff9b4",
+      "description": "连接你自己搭的 LANraragi 漫画库。在源设置里填服务器地址和 API Key 后即可浏览、搜索和阅读。",
+      "author": "Hako",
+      "lang": "multi",
+      "minAppVersion": "0.1.0"
+    },
+    {
+      "id": "mangadex",
+      "name": "MangaDex",
+      "version": "0.1.2",
+      "url": "mangadex-0.1.2.zip",
+      "sha256": "308753a23e462480facad791b24424cc34c58b8a9b0f0c6d85398120b8365916",
+      "description": "多语言漫画站，有大量中文汉化。可浏览、搜索、阅读。",
+      "author": "Hako",
+      "lang": "multi",
+      "minAppVersion": "0.1.0"
+    },
+    {
+      "id": "manwaba",
+      "name": "漫蛙",
+      "version": "0.1.0",
+      "url": "manwaba-0.1.0.zip",
+      "sha256": "56a307eb77554795fe44eb6b98ca9a3d76297d2146dfc7d09b063f35d73c40a8",
+      "description": "国产与韩漫为主，含大量成人向作品，国内可直连。站点经常换域名，打不开时到源设置里改域名。",
+      "author": "Hako",
+      "lang": "zh",
+      "minAppVersion": "0.1.0",
+      "nsfw": true
+    },
+    {
+      "id": "weebcentral",
+      "name": "WeebCentral",
+      "version": "0.1.0",
+      "url": "weebcentral-0.1.0.zip",
+      "sha256": "8aaf796b5c7e0a56bf08ae5af6d422d031c6dbfd387a79ae1e02558eede06780",
+      "description": "MangaSee 的接任站，英文漫画全库，免费章节不用登录，国内可直连。参考 Mihon 的源实现思路，选择器和取图地址按站点当前页面写。",
+      "author": "Hako",
+      "lang": "en",
+      "minAppVersion": "0.1.0"
+    },
+    {
+      "id": "zaimanhua",
+      "name": "再漫画",
+      "version": "0.1.0",
+      "url": "zaimanhua-0.1.0.zip",
+      "sha256": "ddb3db608a75b2f5d56714a415b946ebae6bff43e04ce0a77e7b450cb604b7bc",
+      "description": "原动漫之家漫画站，国内可直连。不登录即可浏览、搜索和阅读大部分作品。",
+      "author": "Hako",
+      "lang": "zh",
+      "minAppVersion": "0.1.0"
+    }
+  ]
+}

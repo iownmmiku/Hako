@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hako/core/network/rate_limiter.dart';
@@ -86,6 +88,38 @@ void main() {
       // 不应该因为 0 或负数而抛出断言。
       await registry.forSource('x', requestsPerSecond: 0).acquire();
       await registry.forSource('y', requestsPerSecond: -3).acquire();
+    });
+  });
+
+  group('ConcurrencyLimiter', () {
+    test('同时最多跑 limit 个，按到达顺序放行，出错也交还名额', () async {
+      final limiter = ConcurrencyLimiter(2);
+      final gates = <Completer<void>>[for (var i = 0; i < 4; i++) Completer<void>()];
+      final started = <int>[];
+      final runs = <Future<void>>[
+        for (var i = 0; i < 4; i++)
+          limiter.run(() async {
+            started.add(i);
+            await gates[i].future;
+            if (i == 0) throw StateError('失败');
+          }).catchError((Object _) {}),
+      ];
+      await Future<void>.delayed(Duration.zero);
+      expect(started, <int>[0, 1]);
+      expect(limiter.running, 2);
+
+      gates[0].complete();
+      await Future<void>.delayed(Duration.zero);
+      expect(started, <int>[0, 1, 2]);
+
+      gates[2].complete();
+      await Future<void>.delayed(Duration.zero);
+      expect(started, <int>[0, 1, 2, 3]);
+
+      gates[1].complete();
+      gates[3].complete();
+      await Future.wait(runs);
+      expect(limiter.running, 0);
     });
   });
 }

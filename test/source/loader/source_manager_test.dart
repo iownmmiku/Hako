@@ -131,6 +131,21 @@ void main() {
     expect(row.enabled, false);
   });
 
+  test('用同 id 的源包更新内置源，仍算内置源，应用自带的旧版本不会换回来', () async {
+    await manager.installBuiltins();
+    final original = File('assets/sources/dm5/manifest.json').readAsStringSync();
+    final bumped = (jsonDecode(original) as Map<String, Object?>)..['version'] = '9.0.0';
+    final row = await manager.installZip(
+      _zip(<String, String>{'manifest.json': jsonEncode(bumped), 'main.js': 'registerSource(class extends Source {});'}),
+    );
+    expect(row.version, '9.0.0');
+    expect(row.isBuiltin, isTrue);
+    await expectLater(manager.uninstall('dm5'), throwsStateError);
+
+    await manager.installBuiltins();
+    expect((await manager.find('dm5'))!.version, '9.0.0');
+  });
+
   test('从 zip 安装，多套一层文件夹也能认出来', () async {
     final row = await manager.installZip(
       _zip(<String, String>{

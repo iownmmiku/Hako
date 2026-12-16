@@ -89,8 +89,15 @@ Hako 保持 SDK v1 的调用方式。脚本仍用 `registerSource` 注册，`thi
 把内置源打成可安装的源包并生成索引：
 
 ```powershell
-node tool/pack_sources.mjs            # 全部内置源
-node tool/pack_sources.mjs dongmanmanhua   # 只打一个
+node tool/pack_sources.mjs                       # 全部内置源，输出到 repo/
+node tool/pack_sources.mjs dongmanmanhua         # 只打一个，其余条目沿用原索引
+node tool/pack_sources.mjs --out D:\my-repo      # 输出到别的目录
 ```
 
-产物在 `dist/sources/`：每个源一个 `<id>-<version>.zip`（根目录只有 `manifest.json` 和 `main.js`，和手动安装的包一致），外加 `index.json`。把整个目录挂到任意静态服务器，在「我的 → 内容源 → 源仓库」填 `index.json` 的地址就能装；也可以把单个 zip 直接发给别人安装。
+产物默认在 `repo/`：每个源一个 `<id>-<version>.zip`（根目录只有 `manifest.json` 和 `main.js`，和手动安装的包一致），外加 `index.json`（带上清单里的说明、作者、语言、`nsfw` 和 `minAppVersion`）。`repo/` 就是应用里的官方源仓库，推送到 GitHub 后经 jsDelivr 分发。
+
+- 打包结果是确定的：zip 里的时间戳固定、文本统一成 LF，同样的源在哪台机器上打出来 sha256 都一样。
+- 源的内容变了但版本号没升时脚本会报错退出，因为已经装了这个版本的用户收不到更新。确实要覆盖时加 `--force`。
+- 打全部源时，会删掉索引里已经没有的旧版本 zip。
+
+也可以把整个目录挂到任意静态服务器，在「我的 → 内容源 → 源仓库」填 `index.json` 的地址；单个 zip 可以直接发给别人安装。

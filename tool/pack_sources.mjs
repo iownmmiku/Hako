@@ -1,12 +1,16 @@
-// 把 assets/sources/ 下的内置源打成可安装的 zip，并生成源仓库索引 dist/sources/index.json。
+// 把 assets/sources/ 下的内置源打成可安装的 zip，并生成源仓库索引。
 //
-// 用法：node tool/pack_sources.mjs [源id ...]
-// 不传参数时打包全部内置源。zip 用 store（不压缩）写入：源包只有两个小文本文件，
-// 省掉第三方 zip 依赖更划算。
+// 用法：node tool/pack_sources.mjs [--out 目录] [--force] [源id ...]
+// 不传源 id 时打包全部内置源，并删掉输出目录里已经不在索引中的旧 zip。
+// zip 用 store（不压缩）写入：源包只有两个小文本文件，省掉第三方 zip 依赖更划算。
 //
-// 输出的目录结构：
-//   dist/sources/<id>-<version>.zip
-//   dist/sources/index.json     {"sources":[{id,name,version,url,sha256}]}
+// 默认输出到 repo/，也就是应用里的官方源仓库（经 jsDelivr 读取 GitHub 上的这个目录）：
+//   repo/<id>-<version>.zip
+//   repo/index.json     {"name":"…","sources":[{id,name,version,url,sha256,…}]}
+//
+// 同样的源文件总是打出同样的字节（固定时间戳、统一 LF 换行），所以 sha256 稳定，
+// 在哪台机器上打都一样。如果源的内容变了、版本号却没升，已经装了这个版本的用户收不到更新，
+// 这时脚本会报错退出；确实要覆盖时加 --force。
 
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -15,7 +19,16 @@ import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const sourcesDir = path.join(root, 'assets', 'sources');
-const outDir = path.join(root, 'dist', 'sources');
+
+const args = process.argv.slice(2);
+let outDir = path.join(root, 'repo');
+let force = false;
+const wanted = [];
+for (let i = 0; i < args.length; i++) {
+  if (args[i] === '--out') outDir = path.resolve(args[++i] ?? '');
+  else if (args[i] === '--force') force = true;
+  else wanted.push(args[i]);
+}
 
 // ─────────────── 最小 zip 写入（store） ───────────────
 
@@ -35,15 +48,14 @@ function crc32(bytes) {
   return (crc ^ -1) >>> 0;
 }
 
-function dosTime(date) {
-  const time = (date.getHours() << 11) | (date.getMinutes() << 5) | (date.getSeconds() >> 1);
-  const day = ((date.getFullYear() - 1980) << 9) | ((date.getMonth() + 1) << 5) | date.getDate();
-  return { time, day };
-}
+// 所有文件都记成 1980-01-01 00:00（DOS 时间的起点）。文件的修改时间随 checkout 变化，
+// 用它的话换台机器打出来的 sha256 就不一样了。
+const fixedTime = 0;
+const fixedDay = (1 << 5) | 1;
 
-/// [stamp] 是包里各文件的最新修改时间。用文件时间而不是当前时间，同样的源每次打出同样的字节，sha256 也稳定。
-function zip(entries, stamp) {
-  const { time, day } = dosTime(stamp);
+function zip(entries) {
+  const time = fixedTime;
+  const day = fixedDay;
   const locals = [];
   const centrals = [];
   let offset = 0;
@@ -105,7 +117,15 @@ function zip(entries, stamp) {
 
 // ─────────────── 打包 ───────────────
 
-const wanted = process.argv.slice(2);
+const textFile = /\.(js|json|md|txt)$/i;
+
+/// 文本统一成 LF，Windows 上 checkout 成 CRLF 时打出来的包也一样。
+function readEntry(dir, name) {
+  const data = fs.readFileSync(path.join(dir, name));
+  if (!textFile.test(name)) return { name, data };
+  return { name, data: Buffer.from(data.toString('utf8').replace(/\r\n/g, '\n'), 'utf8') };
+}
+
 const ids = fs
   .readdirSync(sourcesDir)
   .filter((name) => fs.statSync(path.join(sourcesDir, name)).isDirectory())
@@ -118,8 +138,16 @@ if (ids.length === 0) {
 }
 
 fs.mkdirSync(outDir, { recursive: true });
-const index = [];
+const indexPath = path.join(outDir, 'index.json');
+const relOut = path.relative(root, outDir).replaceAll('\\', '/') || '.';
 
+// 只打部分源时，其余源沿用原来的索引条目。
+const previous = new Map();
+if (wanted.length > 0 && fs.existsSync(indexPath)) {
+  for (const entry of JSON.parse(fs.readFileSync(indexPath, 'utf8')).sources ?? []) previous.set(entry.id, entry);
+}
+
+const stale = [];
 for (const id of ids) {
   const dir = path.join(sourcesDir, id);
   const manifestPath = path.join(dir, 'manifest.json');
@@ -129,19 +157,46 @@ for (const id of ids) {
     continue;
   }
   const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
-  const files = fs.readdirSync(dir).sort();
-  const entries = files.map((name) => ({ name, data: fs.readFileSync(path.join(dir, name)) }));
-  const stamp = files.reduce(
-    (latest, name) => (fs.statSync(path.join(dir, name)).mtime > latest ? fs.statSync(path.join(dir, name)).mtime : latest),
-    new Date(0),
-  );
-  const bytes = zip(entries, stamp);
+  const entries = fs
+    .readdirSync(dir)
+    .filter((name) => fs.statSync(path.join(dir, name)).isFile())
+    .sort()
+    .map((name) => readEntry(dir, name));
+  const bytes = zip(entries);
   const file = `${id}-${manifest.version}.zip`;
-  fs.writeFileSync(path.join(outDir, file), bytes);
+  const target = path.join(outDir, file);
+  if (fs.existsSync(target) && !fs.readFileSync(target).equals(bytes) && !force) {
+    stale.push(`${id} ${manifest.version}`);
+    continue;
+  }
+  fs.writeFileSync(target, bytes);
   const sha256 = crypto.createHash('sha256').update(bytes).digest('hex');
-  index.push({ id: manifest.id ?? id, name: manifest.name ?? id, version: manifest.version, url: file, sha256 });
-  console.log(`打包 ${id} ${manifest.version} → dist/sources/${file}（${bytes.length} 字节，sha256 ${sha256}）`);
+  const entry = { id: manifest.id ?? id, name: manifest.name ?? id, version: manifest.version, url: file, sha256 };
+  for (const key of ['description', 'author', 'lang', 'minAppVersion']) {
+    if (typeof manifest[key] === 'string' && manifest[key]) entry[key] = manifest[key];
+  }
+  if (manifest.nsfw === true) entry.nsfw = true;
+  previous.set(entry.id, entry);
+  console.log(`打包 ${id} ${manifest.version} → ${relOut}/${file}（${bytes.length} 字节，sha256 ${sha256}）`);
 }
 
-fs.writeFileSync(path.join(outDir, 'index.json'), JSON.stringify({ sources: index }, null, 2) + '\n');
-console.log(`写入 dist/sources/index.json（${index.length} 个源）`);
+if (stale.length > 0) {
+  console.error(`这些源的内容变了，但版本号没升，已装这个版本的用户收不到更新：${stale.join('、')}`);
+  console.error('请先在 manifest.json 里升版本号；确实要覆盖同版本的包时加 --force。');
+  process.exit(1);
+}
+
+const index = [...previous.values()].sort((a, b) => a.id.localeCompare(b.id));
+fs.writeFileSync(indexPath, JSON.stringify({ name: '次元匣官方源', sources: index }, null, 2) + '\n');
+console.log(`写入 ${relOut}/index.json（${index.length} 个源）`);
+
+// 打全部源时，清掉索引里已经没有的旧版本 zip。
+if (wanted.length === 0) {
+  const keep = new Set(index.map((entry) => entry.url));
+  for (const name of fs.readdirSync(outDir)) {
+    if (name.endsWith('.zip') && !keep.has(name)) {
+      fs.rmSync(path.join(outDir, name));
+      console.log(`删除旧包 ${relOut}/${name}`);
+    }
+  }
+}

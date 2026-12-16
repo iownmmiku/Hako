@@ -55,3 +55,45 @@ class RateLimiterRegistry {
 
   void clear() => _limiters.clear();
 }
+
+/// 并发上限：同时最多 [limit] 个任务在跑，其余的按到达顺序排队。
+class ConcurrencyLimiter {
+  ConcurrencyLimiter(this.limit) : assert(limit > 0);
+
+  final int limit;
+  int _running = 0;
+  final List<Completer<void>> _waiting = <Completer<void>>[];
+
+  /// 正在跑的任务数。
+  int get running => _running;
+
+  /// 排队等待一个名额，用完必须调用 [release]。
+  Future<void> acquire() {
+    if (_running < limit) {
+      _running++;
+      return Future<void>.value();
+    }
+    final waiter = Completer<void>();
+    _waiting.add(waiter);
+    return waiter.future;
+  }
+
+  /// 交还名额：有人排队就直接交给队首，否则空出一个。
+  void release() {
+    if (_waiting.isNotEmpty) {
+      _waiting.removeAt(0).complete();
+    } else if (_running > 0) {
+      _running--;
+    }
+  }
+
+  /// 占一个名额执行 [action]，结束后（包括出错）自动交还。
+  Future<T> run<T>(Future<T> Function() action) async {
+    await acquire();
+    try {
+      return await action();
+    } finally {
+      release();
+    }
+  }
+}

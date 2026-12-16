@@ -8,9 +8,10 @@ import '../../source/loader/source_repository.dart';
 import '../../source/providers.dart';
 import '../shared/empty_state.dart';
 import '../shared/error_view.dart';
+import '../updates/app_updates.dart';
 import 'source_install.dart';
 
-/// 源仓库：填一个 index.json 地址，列出里面的源包，可以安装或更新。
+/// 源仓库：填一个 index.json 地址，列出里面的源包，可以安装或更新。没填过地址时打开官方源仓库。
 class SourceRepoPage extends ConsumerStatefulWidget {
   const SourceRepoPage({super.key});
 
@@ -33,10 +34,9 @@ class _SourceRepoPageState extends ConsumerState<SourceRepoPage> {
   void initState() {
     super.initState();
     ref.read(sourceKvDaoProvider).read(SourceRepoPage.kvOwner, SourceRepoPage.kvKey).then((saved) {
-      if (saved != null && mounted) {
-        _url.text = saved;
-        _load();
-      }
+      if (!mounted) return;
+      _url.text = saved == null || saved.trim().isEmpty ? officialRepoUrls.first : saved;
+      _load();
     });
   }
 
@@ -68,7 +68,9 @@ class _SourceRepoPageState extends ConsumerState<SourceRepoPage> {
     setState(() => _installing.add(entry.id));
     try {
       final bytes = await ref.read(sourceRepositoryProvider).download(entry);
-      if (mounted) await installSourcePackage(context, ref, bytes);
+      if (mounted && await installSourcePackage(context, ref, bytes)) {
+        ref.read(updateHintsProvider.notifier).sourcesInstalled(<String>[entry.id]);
+      }
     } on ManifestException catch (error) {
       if (mounted) await showErrorDialog(context, '安装失败', error.message);
     } catch (error) {
@@ -78,8 +80,14 @@ class _SourceRepoPageState extends ConsumerState<SourceRepoPage> {
     }
   }
 
+  void _useOfficial() {
+    _url.text = officialRepoUrls.first;
+    _load();
+  }
+
   @override
   Widget build(BuildContext context) {
+    final official = isOfficialRepo(_url.text);
     final installed = <String, String>{
       for (final row in ref.watch(installedSourcesProvider).value ?? const []) row.id: row.version,
     };
@@ -93,14 +101,24 @@ class _SourceRepoPageState extends ConsumerState<SourceRepoPage> {
             child: TextField(
               controller: _url,
               keyboardType: TextInputType.url,
+              onChanged: (_) => setState(() {}),
               decoration: InputDecoration(
                 labelText: '仓库索引地址（index.json）',
+                helperText: official ? '官方源仓库：GitHub 上的源包，经 jsDelivr 读取，连不上时自动换节点' : null,
                 border: const OutlineInputBorder(),
                 suffixIcon: IconButton(onPressed: _loading ? null : _load, icon: const Icon(Icons.download)),
               ),
               onSubmitted: (_) => _load(),
             ),
           ),
+          if (!official)
+            Align(
+              alignment: Alignment.centerRight,
+              child: Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: TextButton(onPressed: _loading ? null : _useOfficial, child: const Text('改回官方仓库')),
+              ),
+            ),
           if (_loading) const LinearProgressIndicator(),
           Expanded(
             child: _error != null

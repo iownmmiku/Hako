@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
 import '../../core/database/daos/library_dao.dart';
+import '../../core/network/rate_limiter.dart';
 import '../../source/api/models.dart';
 import '../../source/api/source_spec.dart';
 import '../../source/loader/manifest.dart';
@@ -66,6 +67,9 @@ class SearchPage extends ConsumerStatefulWidget {
   ConsumerState<SearchPage> createState() => _SearchPageState();
 }
 
+/// 聚合搜索同时最多向几个源发请求。源多时一下子全发出去，用流量时很慢，也容易被站点限流。
+const int searchConcurrency = 4;
+
 class _SearchPageState extends ConsumerState<SearchPage> {
   late final TextEditingController _input = TextEditingController(text: widget.initialQuery ?? '');
   bool _merge = false;
@@ -75,6 +79,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
   final _pages = <String, _SourcePages>{};
   final _pending = <(String, String, int), Future<ComicListPage?>>{};
   final _groupOrder = <String>{};
+  final ConcurrencyLimiter _slots = ConcurrencyLimiter(searchConcurrency);
 
   @override
   void initState() {
@@ -114,12 +119,16 @@ class _SearchPageState extends ConsumerState<SearchPage> {
     final (id, query, page) = key;
     bool active() => mounted && _query == query && _pages[id]?.page == page - 1;
 
-    final source = await ref.read(mangaSourceProvider(id).future);
-    if (!active()) return null;
-    final spec = await source.spec();
-    if (!active()) return null;
-    final options = defaultOptionValues(spec.searchOptions ?? const <SourceOption>[]);
-    return source.search(query, options, page);
+    // 排队期间关键词可能已经换了，轮到时先确认还要不要发。
+    return _slots.run(() async {
+      if (!active()) return null;
+      final source = await ref.read(mangaSourceProvider(id).future);
+      if (!active()) return null;
+      final spec = await source.spec();
+      if (!active()) return null;
+      final options = defaultOptionValues(spec.searchOptions ?? const <SourceOption>[]);
+      return source.search(query, options, page);
+    });
   }
 
   Future<void> _load(_SourcePages pages) async {

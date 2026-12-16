@@ -38,6 +38,7 @@ import '../features/sources/source_debugger_page.dart';
 import '../features/sources/source_detail_page.dart';
 import '../features/sources/source_repo_page.dart';
 import '../features/sources/sources_page.dart';
+import '../features/updates/app_updates.dart';
 import '../features/updates/update_service.dart';
 import '../source/api/models.dart';
 import '../source/providers.dart';
@@ -181,7 +182,8 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((ref) {
   return router;
 });
 
-/// 启动后加载内容源、检查自动备份、继续没下完的下载、按间隔检查更新。
+/// 启动后加载内容源、检查自动备份、继续没下完的下载、按间隔检查追更，
+/// 开了自动检查时再查次元匣新版本和内容源更新。
 /// 每一步失败只记日志，不影响打开应用。
 Future<void> startBackgroundWork(WidgetRef ref) async {
   final log = ref.read(loggerProvider);
@@ -204,6 +206,9 @@ Future<void> startBackgroundWork(WidgetRef ref) async {
     await ref.read(updateStatusProvider.notifier).checkIfDue();
   } catch (error, stack) {
     log.e('startup', '自动检查更新失败', error, stack);
+  }
+  if (ref.read(settingsProvider).autoCheckUpdates) {
+    await ref.read(updateHintsProvider.notifier).checkAll();
   }
 }
 

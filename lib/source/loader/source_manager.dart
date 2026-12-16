@@ -141,11 +141,13 @@ class SourceManager {
       throw ManifestException('这个源需要次元匣 ${manifest.minAppVersion} 或更高版本');
     }
     final existing = await find(manifest.id);
-    if (existing != null && existing.isBuiltin) {
-      // 用户主动安装同 id 的包，视为覆盖内置源；之后内置源只在版本更高时才会再升级回来。
+    final builtin = existing?.isBuiltin ?? false;
+    if (builtin) {
+      // 同 id 的包覆盖内置源（通常是从官方源仓库更新）。仍算内置源：不能卸载，
+      // 之后应用自带的版本更高时才会再换回来。
       log.i('source', '用安装包覆盖内置源 ${manifest.id}');
     }
-    return _install(manifest, files, builtin: false);
+    return _install(manifest, files, builtin: builtin);
   }
 
   Future<InstalledSource> _install(

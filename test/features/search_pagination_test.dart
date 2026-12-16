@@ -311,6 +311,43 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('同时最多向 $searchConcurrency 个源发请求，前面的结束后再发后面的', (tester) async {
+    final pending = <String, Completer<ComicListPage>>{};
+    final sources = <FakeSource>[
+      for (var i = 0; i < 6; i++)
+        _PagedSource((_, page) => (pending['s$i'] = Completer<ComicListPage>()).future, id: 's$i', name: '源$i'),
+    ];
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(800, 1000);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    Future<void> settle() async {
+      for (var i = 0; i < 10; i++) {
+        await tester.pump();
+      }
+    }
+
+    await tester.pumpWidget(_app(sources));
+    await settle();
+    await tester.tap(find.text('同名合并'));
+    await settle();
+    expect(pending, hasLength(searchConcurrency));
+
+    pending.values.first.complete(_page(1, <String>['星河甲']));
+    await settle();
+    expect(pending, hasLength(searchConcurrency + 1));
+
+    for (var round = 0; round < 3; round++) {
+      for (final request in pending.values) {
+        if (!request.isCompleted) request.complete(_page(1, const <String>[]));
+      }
+      await settle();
+    }
+    expect(pending.keys, unorderedEquals(<String>[for (var i = 0; i < 6; i++) 's$i']));
+    expect(find.text('星河甲'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('等待源声明期间销毁页面，不再发起搜索', (tester) async {
     final source = _WaitingSource();
     await tester.pumpWidget(_app(<FakeSource>[source]));
