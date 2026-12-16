@@ -8,6 +8,7 @@ import '../../core/database/app_db.dart';
 import '../../source/providers.dart';
 import '../shared/empty_state.dart';
 import '../shared/error_view.dart';
+import 'nsfw_access.dart';
 import 'source_install.dart';
 
 /// 内容源管理：已安装的源、启用开关、安装入口。
@@ -67,13 +68,16 @@ class _SourceTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final manifest = manifestOf(row);
+    final nsfw = manifest?.nsfw ?? false;
+    final showNsfw = ref.watch(settingsProvider.select((settings) => settings.showNsfw));
     final scheme = Theme.of(context).colorScheme;
     final tags = <String>[
       'v${row.version}',
       if (ref.watch(prioritySourceProvider).value == row.id) '优先',
       if (row.isBuiltin) '内置',
       ?manifest?.lang,
-      if (manifest?.nsfw ?? false) 'NSFW',
+      // 「显示 NSFW 内容」关着时，成人向源启用了也不会出现在发现和搜索里。
+      if (nsfw) showNsfw ? 'NSFW' : 'NSFW（发现和搜索中隐藏）',
       if (manifest != null && !manifest.canRead) '仅目录',
     ];
     return ListTile(
@@ -128,6 +132,7 @@ class _SourceTile extends ConsumerWidget {
             onChanged: (value) async {
               await ref.read(sourceManagerProvider).setEnabled(row.id, value);
               ref.invalidate(mangaSourceProvider(row.id));
+              if (value && nsfw && context.mounted) await offerShowNsfw(context, ref, row.name);
             },
           ),
         ],

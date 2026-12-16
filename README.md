@@ -49,7 +49,7 @@ Android 应用 ID 已改为 `com.miku.hako`。新旧应用可以同时安装，�
 ## 书架、搜索与维护
 
 - 书架顶部可打开追番、小说历史、继续阅读和漫画更新。全局搜索的「同名合并」按漫画、动画、小说分别分组，汇总启用源的首屏、内置动画索引、本地和收藏小说。还可选择同时查询 10 个公开书目。各站完整结果通过平台搜索打开。
-- 内置漫画源：MangaDex、再漫画、咚漫、动漫屋（dm5）、极速漫画（1kkk）、WeebCentral、Flame Comics、漫蛙（需要自备域名时可在源设置里改），以及自建的 Komga / LANraragi。动漫屋和极速漫画同属漫迷，固定用电脑版 UA：动漫屋的图片带 `cid&key` 并要求当话 Referer，极速漫画要先用话页里的 `DM5_VIEWSIGN` 调 `chapterfun.ashx` 换图，两家付费章节都会提示到原站看。WeebCentral 和 Flame Comics 是英文站（MangaSee 的接任站、韩漫官方英文版），选站和分层思路参考了 [Mihon](https://github.com/mihonapp/mihon) 的扩展生态；Mihon 里常见的拷贝漫画、包子漫画、快看、漫客栈、漫画柜等站点在国内要过 Cloudflare、版本签名或前端加密，暂时没有可用的实现。
+- 内置漫画源：MangaDex、再漫画、咚漫、动漫屋（dm5）、极速漫画（1kkk）、WeebCentral、Flame Comics、漫蛙（需要自备域名时可在源设置里改），以及自建的 Komga / LANraragi。漫蛙标为成人向，装好后默认停用：在「内容源」里打开它，并在「我的 → 外观」打开「显示 NSFW 内容」后才会出现在发现和搜索里，任意一步操作时应用会提示另一步。动漫屋和极速漫画同属漫迷，固定用电脑版 UA：动漫屋的图片带 `cid&key` 并要求当话 Referer，极速漫画要先用话页里的 `DM5_VIEWSIGN` 调 `chapterfun.ashx` 换图，两家付费章节都会提示到原站看。WeebCentral 和 Flame Comics 是英文站（MangaSee 的接任站、韩漫官方英文版），选站和分层思路参考了 [Mihon](https://github.com/mihonapp/mihon) 的扩展生态；Mihon 里常见的拷贝漫画、包子漫画、快看、漫客栈、漫画柜等站点在国内要过 Cloudflare、版本签名或前端加密，暂时没有可用的实现。
 - 内容源列表每项的菜单提供优先展示与探索页测试。源仓库保留手动确认更新流程。
 - `node tool/pack_sources.mjs` 把内置源打成可安装的源包并生成仓库索引 `dist/sources/index.json`，挂到静态服务器即可当源仓库用；单个 zip 也能直接发给别人安装。
 - 「设置 → 数据」可清理图片、评分短评和导入临时文件。默认开启本地数据库快照，在启动时检查，上次快照超过 24 小时才重建。可选择恢复快照或回滚上一次数据库替换，重启后生效。自动快照不包含独立的设置和源文件。完整导出包含账号数据和导入的小说，请妥善保存。Android 播放器偏好、网页进度及本地视频文件不在导出包内。

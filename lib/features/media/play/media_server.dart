@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:math';
 
+import '../../../app/app_info.dart';
 import 'play_common.dart';
 
 enum ServerKind {
@@ -61,11 +62,10 @@ class MediaServer {
 }
 
 const String _client = 'Hako';
-const String _version = '0.1.1';
 
 Map<String, String> authHeaders(String deviceId, {String? token}) {
   final value =
-      'MediaBrowser Client="$_client", Device="Android", DeviceId="$deviceId", Version="$_version"'
+      'MediaBrowser Client="$_client", Device="Android", DeviceId="$deviceId", Version="$appVersion"'
       '${token == null ? '' : ', Token="$token"'}';
   return <String, String>{
     'Authorization': value,

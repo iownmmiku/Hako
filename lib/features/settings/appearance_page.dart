@@ -5,6 +5,7 @@ import '../../app/providers.dart';
 import '../../app/theme.dart';
 import '../../core/storage/settings.dart';
 import '../shared/section_header.dart';
+import '../sources/nsfw_access.dart';
 
 /// 外观设置：主题模式、动态取色、主题色。
 class AppearancePage extends ConsumerWidget {
@@ -89,9 +90,11 @@ class AppearancePage extends ConsumerWidget {
             title: const Text('显示 NSFW 内容'),
             subtitle: const Text('关闭后，标为成人向的内容源不会出现在发现和搜索里'),
             value: settings.showNsfw,
-            onChanged: (value) => ref
-                .read(settingsProvider.notifier)
-                .update((current) => current.copyWith(showNsfw: value)),
+            onChanged: (value) async {
+              await ref.read(settingsProvider.notifier).update((current) => current.copyWith(showNsfw: value));
+              // 成人向源安装后默认停用，只打开这个开关还看不到。
+              if (value && context.mounted) await offerEnableNsfwSources(context, ref);
+            },
           ),
           SwitchListTile(
             title: const Text('模糊 NSFW 封面'),

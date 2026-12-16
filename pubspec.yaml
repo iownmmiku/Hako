@@ -1,7 +1,7 @@
 name: hako
 description: "Hako 次元匣：漫画、番剧、小说阅读与追番"
 publish_to: 'none'
-version: 0.1.1+2
+version: 0.1.2+3
 
 environment:
   sdk: ^3.12.2

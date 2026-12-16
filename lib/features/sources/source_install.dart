@@ -15,7 +15,11 @@ Future<bool> installSourcePackage(BuildContext context, WidgetRef ref, Uint8List
   try {
     final row = await ref.read(sourceManagerProvider).installZip(bytes);
     ref.invalidate(mangaSourceProvider(row.id));
-    if (context.mounted) showMessage(context, '已安装 ${row.name} v${row.version}');
+    if (context.mounted) {
+      // 成人向源装好后默认停用，提示一下去哪里打开。
+      final hint = !row.enabled && (manifestOf(row)?.nsfw ?? false) ? '，成人向源默认停用，可在内容源里启用' : '';
+      showMessage(context, '已安装 ${row.name} v${row.version}$hint');
+    }
     return true;
   } on ManifestException catch (error) {
     if (context.mounted) await showErrorDialog(context, '安装失败', error.message);
