@@ -16,14 +16,10 @@ class SystemBridge {
   final MethodChannel _channel;
 
   /// 读取原图的 [top, bottom) 行，返回缩放后的预乘 RGBA 像素。
-  Future<Uint8List?> readImageRegion(String path, int top, int bottom, int width, int height) =>
-      _invoke<Uint8List>('readImageRegion', <String, Object>{
-        'path': path,
-        'top': top,
-        'bottom': bottom,
-        'width': width,
-        'height': height,
-      });
+  Future<Uint8List?> readImageRegion(String path, int top, int bottom, int width, int height) => _invoke<Uint8List>(
+    'readImageRegion',
+    <String, Object>{'path': path, 'top': top, 'bottom': bottom, 'width': width, 'height': height},
+  );
 
   Future<T?> _invoke<T>(String method, [Object? arguments]) async {
     try {
@@ -50,6 +46,10 @@ class SystemBridge {
     return ok ?? false;
   }
 
+  Future<int?> freeSpace() => _invoke<int>('freeSpace');
+  Future<bool> readAloud(String text) async => await _invoke<bool>('readAloud', {'text': text}) ?? false;
+  Future<void> stopReading() => _invoke<void>('stopReading');
+
   Future<bool> openMedia(
     String url,
     String mode, {
@@ -74,10 +74,10 @@ class SystemBridge {
       }) ??
       false;
 
-  /// 一次取走原生播放器积存的分集记录。旧版通道没有这个方法。
-  Future<List<WatchEvent>> takeWatchEvents() async {
+  /// 读取原生播放器尚未确认的分集记录。旧版通道没有这个方法。
+  Future<List<WatchEvent>> pendingWatchEvents() async {
     if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return const <WatchEvent>[];
-    final rows = await _invoke<List<Object?>>('takeWatchEvents');
+    final rows = await _invoke<List<Object?>>('pendingWatchEvents');
     return <WatchEvent>[
       for (final row in rows ?? const <Object?>[])
         if (row case {
@@ -89,6 +89,12 @@ class SystemBridge {
           (subjectId: id, title: title, episode: n, time: time),
     ];
   }
+
+  Future<void> ackWatchEvent(WatchEvent event) => _invoke<void>('ackWatchEvent', <String, Object>{
+    'subjectId': event.subjectId,
+    'episode': event.episode,
+    'time': event.time,
+  });
 
   /// 用系统浏览器打开网址。
   Future<bool> openUrl(String url) async => await _invoke<bool>('openUrl', <String, Object?>{'url': url}) ?? false;

@@ -1,3 +1,5 @@
+import '../search/title_index.dart';
+import '../me/reading_report.dart';
 import 'dart:async';
 import 'package:archive/archive.dart';
 import 'package:flutter/services.dart';
@@ -144,12 +146,7 @@ final novelRecentProvider = FutureProvider.autoDispose<List<NovelRecent>>((ref) 
               null => null,
             }
           : int.tryParse(await dao.read(_scope, 'count:${entry.id}') ?? '');
-      result.add((
-        entry: entry,
-        time: time,
-        chapter: ((position['chapter'] as num?)?.toInt() ?? 0) + 1,
-        total: total,
-      ));
+      result.add((entry: entry, time: time, chapter: ((position['chapter'] as num?)?.toInt() ?? 0) + 1, total: total));
     } catch (_) {
       continue;
     }
@@ -305,7 +302,7 @@ class _ShelfState extends ConsumerState<TextShelf> {
                 loading: () => const LoadingView(),
                 error: (e, _) => ErrorView(error: e, onRetry: () => ref.invalidate(textShelfProvider)),
                 data: (items) {
-                  final books = items.entries.where((b) => b.value.toLowerCase().contains(query)).toList();
+                  final books = items.entries.where((b) => matchesTitle(b.value, query)).toList();
                   final sites =
                       ref
                           .watch(savedBooksProvider)
@@ -313,9 +310,7 @@ class _ShelfState extends ConsumerState<TextShelf> {
                           ?.entries
                           .where(
                             (b) =>
-                                b.value.toLowerCase().contains(query) &&
-                                b.key.startsWith('https://') &&
-                                feedFor(b.key) != null,
+                                matchesTitle(b.value, query) && b.key.startsWith('https://') && feedFor(b.key) != null,
                           )
                           .toList() ??
                       [];

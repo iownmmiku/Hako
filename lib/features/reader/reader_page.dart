@@ -1,3 +1,5 @@
+import '../sources/source_health.dart';
+import '../me/reading_report.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -331,8 +333,10 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with SingleTickerProvid
       _goPreviousChapter();
       return;
     }
-    final target = (position.pixels + direction * position.viewportDimension * 0.8)
-        .clamp(position.minScrollExtent, position.maxScrollExtent);
+    final target = (position.pixels + direction * position.viewportDimension * 0.8).clamp(
+      position.minScrollExtent,
+      position.maxScrollExtent,
+    );
     if (_settings.pageTransition == PageTransition.none) {
       controller.jumpTo(target);
     } else {
@@ -440,7 +444,10 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with SingleTickerProvid
       _appliedOrientation = orientation;
       SystemChrome.setPreferredOrientations(switch (orientation) {
         ReaderOrientation.free => const <DeviceOrientation>[],
-        ReaderOrientation.portrait => const <DeviceOrientation>[DeviceOrientation.portraitUp, DeviceOrientation.portraitDown],
+        ReaderOrientation.portrait => const <DeviceOrientation>[
+          DeviceOrientation.portraitUp,
+          DeviceOrientation.portraitDown,
+        ],
         ReaderOrientation.landscape => const <DeviceOrientation>[
           DeviceOrientation.landscapeLeft,
           DeviceOrientation.landscapeRight,
@@ -453,8 +460,16 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with SingleTickerProvid
     }
   }
 
+  void _alternatives() =>
+      showSources(context, title: _session.comic?.title, exclude: widget.sourceId, chapter: _chapter?.name);
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ReadingClock(
+    dao: ref.read(sourceKvDaoProvider),
+    kind: '漫画',
+    active: _pages != null && !_loading && _error == null,
+    child: _content(context),
+  );
+  Widget _content(BuildContext context) {
     final settings = ref.watch(settingsProvider);
     final comic = ref.watch(libraryComicProvider(_key)).value ?? _session.comic;
     if (comic != null) _session.comic = comic;
@@ -472,17 +487,30 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with SingleTickerProvid
     Widget body;
     // 出错时：还没有任何内容可显示，或者要打开的那一话没加载出来。
     if (_error != null && (pages == null || pages.chapter.id != chapter?.id)) {
-      body = ErrorView(
-        error: _error!,
-        sourceId: widget.sourceId,
-        onRetry: chapter == null ? _init : () => _openChapter(chapter),
+      body = Column(
+        children: [
+          Expanded(
+            child: ErrorView(
+              error: _error!,
+              sourceId: widget.sourceId,
+              onRetry: chapter == null ? _init : () => _openChapter(chapter),
+            ),
+          ),
+          SafeArea(
+            child: TextButton(onPressed: _alternatives, child: const Text('换源')),
+          ),
+        ],
       );
     } else if (_loading || pages == null || chapter == null) {
       body = const Center(child: CircularProgressIndicator());
     } else if (pages.pages.isEmpty) {
-      body = const Center(child: Text('这一话没有图片', style: TextStyle(color: Colors.white70)));
+      body = const Center(
+        child: Text('这一话没有图片', style: TextStyle(color: Colors.white70)),
+      );
     } else {
-      body = mode.isPaged ? _buildPaged(mode, settings, chapter, pages) : _buildContinuous(mode, settings, chapter, pages);
+      body = mode.isPaged
+          ? _buildPaged(mode, settings, chapter, pages)
+          : _buildContinuous(mode, settings, chapter, pages);
       final matrix = readerColorMatrix(
         brightness: settings.readerBrightness,
         contrast: settings.readerContrast,
@@ -555,6 +583,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with SingleTickerProvid
         if (index == pages.pages.length) return _chapterEnd(chapter);
         final ref = pages.pages[index];
         final image = ReaderImage(
+          onAlternative: _alternatives,
           identity: _session.cacheKeyOf(chapter, ref),
           load: ({bool forceRefresh = false}) => _session.loadImage(chapter, ref, forceRefresh: forceRefresh),
           fit: fit,
@@ -601,6 +630,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with SingleTickerProvid
       }
       final ref = pages.pages[index];
       final image = ReaderImage(
+        onAlternative: _alternatives,
         identity: _session.cacheKeyOf(chapter, ref),
         load: ({bool forceRefresh = false}) => _session.loadImage(chapter, ref, forceRefresh: forceRefresh),
         fit: vertical ? ReaderImageFit.width : ReaderImageFit.height,
@@ -609,7 +639,12 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with SingleTickerProvid
       );
       return KeyedSubtree(
         key: key,
-        child: vertical ? Padding(padding: EdgeInsets.symmetric(horizontal: sidePadding), child: image) : image,
+        child: vertical
+            ? Padding(
+                padding: EdgeInsets.symmetric(horizontal: sidePadding),
+                child: image,
+              )
+            : image,
       );
     }
 
@@ -651,14 +686,26 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with SingleTickerProvid
           children: <Widget>[
             const Text('本话完', style: TextStyle(color: Colors.white54)),
             const SizedBox(height: 8),
-            Text(chapter.name, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 18)),
+            Text(
+              chapter.name,
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: Colors.white, fontSize: 18),
+            ),
             const SizedBox(height: 24),
             if (next != null) ...<Widget>[
               const Text('下一话', style: TextStyle(color: Colors.white54)),
               const SizedBox(height: 8),
-              Text(next.name, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 16)),
+              Text(
+                next.name,
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Colors.white, fontSize: 16),
+              ),
               const SizedBox(height: 16),
-              FilledButton.icon(onPressed: _goNextChapter, icon: const Icon(Icons.skip_next), label: const Text('继续阅读')),
+              FilledButton.icon(
+                onPressed: _goNextChapter,
+                icon: const Icon(Icons.skip_next),
+                label: const Text('继续阅读'),
+              ),
             ] else ...<Widget>[
               const Text('已经是最后一话了', style: TextStyle(color: Colors.white70)),
               const SizedBox(height: 16),
@@ -730,7 +777,9 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with SingleTickerProvid
                 children: <Widget>[
                   IconButton(
                     tooltip: rtl ? '下一话' : '上一话',
-                    onPressed: rtl ? (_nextChapter == null ? null : _goNextChapter) : (_previousChapter == null ? null : _goPreviousChapter),
+                    onPressed: rtl
+                        ? (_nextChapter == null ? null : _goNextChapter)
+                        : (_previousChapter == null ? null : _goPreviousChapter),
                     icon: const Icon(Icons.skip_previous),
                   ),
                   Text('${page + 1}'),
@@ -752,7 +801,9 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with SingleTickerProvid
                   Text('$count'),
                   IconButton(
                     tooltip: rtl ? '上一话' : '下一话',
-                    onPressed: rtl ? (_previousChapter == null ? null : _goPreviousChapter) : (_nextChapter == null ? null : _goNextChapter),
+                    onPressed: rtl
+                        ? (_previousChapter == null ? null : _goPreviousChapter)
+                        : (_nextChapter == null ? null : _goNextChapter),
                     icon: const Icon(Icons.skip_next),
                   ),
                 ],

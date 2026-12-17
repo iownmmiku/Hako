@@ -13,6 +13,9 @@ abstract final class AppTheme {
   /// 可供用户挑选的种子色。选「朱红」时用手调的纸色配色，其余按种子色生成。
   static const List<({String name, Color color})> seedChoices = <({String name, Color color})>[
     (name: '朱红', color: brand),
+    (name: '雾蓝', color: Color(0xFF45697C)),
+    (name: '豆沙', color: Color(0xFFA25469)),
+    (name: '苔绿', color: Color(0xFF637245)),
     (name: '靛蓝', color: Color(0xFF4F6BED)),
     (name: '青碧', color: Color(0xFF00897B)),
     (name: '珊瑚', color: Color(0xFFE8607A)),
@@ -161,9 +164,8 @@ abstract final class AppTheme {
         ),
         iconTheme: IconThemeData(color: scheme.onSurfaceVariant, size: 18),
         side: WidgetStateBorderSide.resolveWith(
-          (states) => states.contains(WidgetState.selected)
-              ? BorderSide.none
-              : BorderSide(color: scheme.outlineVariant),
+          (states) =>
+              states.contains(WidgetState.selected) ? BorderSide.none : BorderSide(color: scheme.outlineVariant),
         ),
       ),
       tabBarTheme: TabBarThemeData(

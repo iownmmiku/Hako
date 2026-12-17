@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'title_index.dart';
+import '../sources/source_health.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -127,7 +129,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
       final spec = await source.spec();
       if (!active()) return null;
       final options = defaultOptionValues(spec.searchOptions ?? const <SourceOption>[]);
-      return source.search(query, options, page);
+      return measureSource(() => ref.read(sourceKvDaoProvider), id, () => source.search(query, options, page));
     });
   }
 
@@ -444,18 +446,13 @@ class _GlobalResults extends StatelessWidget {
   }
 }
 
-String mergedTitle(String text) => text.toLowerCase().replaceAll(RegExp(r'[\s·・:：，,。!！?？《》\-]+'), '');
+String mergedTitle(String text) => foldedTitle(text);
 String mergedKey(String medium, String title) => '$medium:${mergedTitle(title)}';
 
 typedef Hit = ({String title, String platform, VoidCallback go});
 
 class _MergedResults extends ConsumerStatefulWidget {
-  const _MergedResults({
-    required this.query,
-    required this.sources,
-    required this.order,
-    required this.onLoadMore,
-  });
+  const _MergedResults({required this.query, required this.sources, required this.order, required this.onLoadMore});
 
   final String query;
   final Map<SourceManifest, _SourcePages> sources;
@@ -474,6 +471,7 @@ class _MergedState extends ConsumerState<_MergedResults> {
     final groups = <String, List<Hit>>{};
     final query = widget.query;
     final q = mergedTitle(query);
+    final ranks = <String, int>{};
     final pages = widget.sources.values;
     final loadingPages = pages.any((p) => p.loading);
     final canLoad = pages.any((p) => p.canLoad);
@@ -499,17 +497,19 @@ class _MergedState extends ConsumerState<_MergedResults> {
     final anime = ref.watch(animeIndexProvider);
     loading |= anime.isLoading;
     for (final a in anime.value?.values ?? const <Anime>[]) {
-      if (a.keywords.contains(query.toLowerCase()) || mergedTitle(a.names.first).contains(q)) {
+      final rank = a.searchIndex.rank(q);
+      if (rank < 99) {
+        ranks[mergedKey('动画', a.names.first)] = rank;
         add('动画', a.names.first, '动画', () => openAnime(context, a.id, a.names.first));
       }
     }
     for (final e in ref.watch(textShelfProvider).value?.entries ?? const <MapEntry<String, String>>[]) {
-      if (mergedTitle(e.value).contains(q)) {
+      if (matchesTitle(e.value, q)) {
         add('小说', e.value, '本地小说', () => openNovel(context, (name: e.value, id: e.key, url: null)));
       }
     }
     for (final e in ref.watch(savedBooksProvider).value?.entries ?? const <MapEntry<String, String>>[]) {
-      if (mergedTitle(e.value).contains(q)) {
+      if (matchesTitle(e.value, q)) {
         add('小说', e.value, '收藏小说', () => readOnline(context, ref, (name: e.value, url: e.key)));
       }
     }
@@ -519,7 +519,7 @@ class _MergedState extends ConsumerState<_MergedResults> {
         loading |= result.isLoading;
         if (result.hasError) failed.add(feed.label);
         for (final b in result.value ?? const <WebBook>[]) {
-          if (mergedTitle(b.name).contains(q)) add("小说", b.name, feed.label, () => readOnline(context, ref, b));
+          if (matchesTitle(b.name, q)) add("小说", b.name, feed.label, () => readOnline(context, ref, b));
         }
       }
     }
@@ -527,6 +527,13 @@ class _MergedState extends ConsumerState<_MergedResults> {
     final order = widget.order;
     final added = groups.keys.where((key) => !order.contains(key)).toList()
       ..sort((a, b) {
+        int score(String key) => ranks.putIfAbsent(key, () {
+          final name = foldedTitle(groups[key]!.first.title);
+          // Remote sources can return a shorter title for a longer search term.
+          if (name.isNotEmpty && q.startsWith(name) && q != name) return 1;
+          return TitleIndex([name]).rank(q);
+        });
+        if (score(a) != score(b)) return score(a).compareTo(score(b));
         final exactA = a.endsWith(':$q');
         final exactB = b.endsWith(':$q');
         if (exactA != exactB) return exactA ? -1 : 1;

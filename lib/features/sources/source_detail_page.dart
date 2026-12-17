@@ -11,6 +11,7 @@ import '../../source/providers.dart';
 import '../shared/error_view.dart';
 import '../shared/section_header.dart';
 import 'source_install.dart';
+import '../updates/app_updates.dart';
 
 /// 源详情页要用的东西：源本身、它的区块、当前设置值和账号。
 typedef SourceState = ({MangaSource source, SourceSpec spec, Map<String, Object?> config, Map<String, Object?>? account});
@@ -115,6 +116,29 @@ class SourceDetailPage extends ConsumerWidget {
                     if (context.mounted) showMessage(context, '已清除');
                   },
                 ),
+                FutureBuilder<String?>(
+                  future: ref.read(sourceManagerProvider).previousVersion(sourceId),
+                  builder: (context, snapshot) {
+                    final version = snapshot.data;
+                    if (version == null) return const SizedBox.shrink();
+                    return ListTile(
+                      leading: const Icon(Icons.restore),
+                      title: Text('回退到 v$version'),
+                      subtitle: const Text('保留源设置、登录信息和书架'),
+                      onTap: () async {
+                        if (!await confirm(context, title: '回退到 v$version？', action: '回退') || !context.mounted) return;
+                        final updates = ref.read(updateHintsProvider.notifier);
+                        try {
+                          await ref.read(sourceManagerProvider).rollback(sourceId, version);
+                          await updates.installedChanged(sourceId);
+                          if (context.mounted) showMessage(context, '已回退到 v$version');
+                        } catch (error) {
+                          if (context.mounted) await showErrorDialog(context, '回退失败', describeError(error));
+                        }
+                      },
+                    );
+                  },
+                ),
                 if (!row.isBuiltin)
                   ListTile(
                     leading: Icon(Icons.delete_outline, color: theme.colorScheme.error),
@@ -127,8 +151,10 @@ class SourceDetailPage extends ConsumerWidget {
                         action: '卸载',
                         destructive: true,
                       );
-                      if (!ok) return;
+                      if (!ok || !context.mounted) return;
+                      final updates = ref.read(updateHintsProvider.notifier);
                       await ref.read(sourceManagerProvider).uninstall(sourceId);
+                      await updates.installedChanged(sourceId);
                       if (context.mounted) context.pop();
                     },
                   ),

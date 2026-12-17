@@ -3,7 +3,7 @@ package com.miku.hako
 import android.content.Context
 import org.json.JSONObject
 
-/** 待处理的分集记录独立于视频续播点。写入和取走共用一把锁。 */
+/** 待处理的分集记录独立于视频续播点。读取和确认分开，只有已落库的事件才移除。 */
 internal object WatchEvents {
     private fun prefs(context: Context) = context.getSharedPreferences("watch_events", Context.MODE_PRIVATE)
 
@@ -18,7 +18,7 @@ internal object WatchEvents {
     }
 
     @Synchronized
-    fun take(context: Context): List<Map<String, Any>> {
+    fun pending(context: Context): List<Map<String, Any>> {
         val store = prefs(context)
         val events = store.all.values.mapNotNull { value ->
             runCatching {
@@ -31,7 +31,17 @@ internal object WatchEvents {
                 )
             }.getOrNull()
         }.sortedBy { it.getValue("time") as Long }
-        store.edit().clear().apply()
         return events
+    }
+
+    @Synchronized
+    fun acknowledge(context: Context, subject: String, episode: Long, time: Long) {
+        val key = "$subject:$episode"
+        val store = prefs(context)
+        val event = store.getString(key, null) ?: return
+        // 播放器可能在这批记录写库期间再次播放同一集。
+        if (JSONObject(event).getLong("time") == time) {
+            store.edit().remove(key).apply()
+        }
     }
 }

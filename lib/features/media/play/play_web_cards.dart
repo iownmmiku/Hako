@@ -94,7 +94,7 @@ class _WebSourceCardState extends ConsumerState<_WebSourceCard> {
                       names: <String>[for (final e in channel.episodes) episodeLabel(e.number, e.name)],
                       target: channel.episodes.indexWhere((e) => e.number == widget.episode),
                       episode: widget.episode,
-                      onPlay: (i) => widget.play.web(widget.source, channel.episodes[i]),
+                      onPlay: (i) => widget.play.web(widget.source, channel.episodes[i], items),
                     ),
                 ],
         ),
@@ -141,11 +141,7 @@ class _EpisodeRow extends StatelessWidget {
                 runSpacing: 8,
                 children: <Widget>[
                   for (final (i, name) in names.indexed)
-                    ChoiceChip(
-                      label: Text(name),
-                      selected: i == target,
-                      onSelected: (_) => Navigator.pop(ctx, i),
-                    ),
+                    ChoiceChip(label: Text(name), selected: i == target, onSelected: (_) => Navigator.pop(ctx, i)),
                 ],
               ),
             ],
@@ -209,7 +205,9 @@ class _ServerCardState extends ConsumerState<_ServerCard> {
             for (final item in items)
               ListTile(
                 title: Text(item.name),
-                subtitle: Text(<String>[item.isSeries ? '剧集' : '电影', if (item.year != null) '${item.year}'].join(' · ')),
+                subtitle: Text(
+                  <String>[item.isSeries ? '剧集' : '电影', if (item.year != null) '${item.year}'].join(' · '),
+                ),
                 selected: item.id == (_chosen ?? items.first).id,
                 onTap: () => Navigator.pop(ctx, item),
               ),

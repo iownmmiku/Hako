@@ -10,6 +10,7 @@ import '../shared/empty_state.dart';
 import '../shared/error_view.dart';
 import '../updates/app_updates.dart';
 import 'nsfw_access.dart';
+import 'source_health.dart';
 import 'source_install.dart';
 
 /// 内容源管理：已安装的源、启用开关、安装入口。
@@ -23,6 +24,11 @@ class SourcesPage extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('内容源'),
         actions: <Widget>[
+          IconButton(
+            tooltip: '源健康检测',
+            icon: const Icon(Icons.monitor_heart_outlined),
+            onPressed: () => showSources(context),
+          ),
           IconButton(
             tooltip: '源仓库',
             onPressed: () => context.push(AppRoutes.sourceRepo),
@@ -54,7 +60,10 @@ class SourcesPage extends ConsumerWidget {
               )
             : ListView(
                 padding: const EdgeInsets.symmetric(vertical: 8),
-                children: <Widget>[const _UpdatesCard(), for (final row in rows) _SourceTile(row: row)],
+                children: <Widget>[
+                  const _UpdatesCard(),
+                  for (final row in rows) _SourceTile(row: row),
+                ],
               ),
       ),
     );

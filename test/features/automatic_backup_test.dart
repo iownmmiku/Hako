@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:archive/archive.dart';
 import 'package:crypto/crypto.dart';
@@ -117,6 +118,24 @@ void main() {
 }
 
 void _serviceTests() {
+  test('大于 1 MiB 的不规则长度源文件和空文件均能流式导出恢复', () async {
+    final h = await Harness.create();
+    addTearDown(h.dispose);
+    final script = File(p.join(h.paths.sources.path, 'demo', 'main.js'));
+    await script.create(recursive: true);
+    final random = Random(42);
+    final data = List<int>.generate(2400137, (_) => random.nextInt(256));
+    await script.writeAsBytes(data);
+    final empty = File(p.join(script.parent.path, 'empty.txt'));
+    await empty.create();
+    final service = _service(h);
+    final zip = await service.createBackup();
+    await script.writeAsString('changed');
+    await empty.delete();
+    await service.restoreFile(zip);
+    expect((await sha256.bind(script.openRead()).first).toString(), sha256.convert(data).toString());
+    expect(await empty.length(), 0);
+  });
   final start = DateTime(2026, 12, 12, 23, 5, 1);
   late Harness h;
   late BackupService service;

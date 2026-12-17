@@ -9,12 +9,24 @@ import '../../core/platform/system_bridge.dart';
 import '../../source/loader/manifest.dart';
 import '../../source/providers.dart';
 import '../shared/error_view.dart';
+import '../updates/app_updates.dart';
+import '../../source/loader/source_repository.dart';
 
 /// 安装一个源包（zip 字节），成功后提示，失败时弹出原因。返回是否成功。
-Future<bool> installSourcePackage(BuildContext context, WidgetRef ref, Uint8List bytes) async {
+Future<bool> installSourcePackage(
+  BuildContext context,
+  WidgetRef ref,
+  Uint8List bytes, {
+  RepoEntry? expected,
+  bool updateOnly = false,
+  Future<bool> Function()? stillCurrent,
+}) async {
   try {
-    final row = await ref.read(sourceManagerProvider).installZip(bytes);
-    ref.invalidate(mangaSourceProvider(row.id));
+    final updates = ref.read(updateHintsProvider.notifier);
+    final row = await ref
+        .read(sourceManagerProvider)
+        .installZip(bytes, expected: expected, updateOnly: updateOnly, stillCurrent: stillCurrent);
+    await updates.installedChanged(row.id);
     if (context.mounted) {
       // 成人向源装好后默认停用，提示一下去哪里打开。
       final hint = !row.enabled && (manifestOf(row)?.nsfw ?? false) ? '，成人向源默认停用，可在内容源里启用' : '';

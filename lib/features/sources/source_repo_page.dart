@@ -28,13 +28,14 @@ class _SourceRepoPageState extends ConsumerState<SourceRepoPage> {
   List<RepoEntry>? _entries;
   Object? _error;
   bool _loading = false;
+  int _generation = 0;
   final Set<String> _installing = <String>{};
 
   @override
   void initState() {
     super.initState();
     ref.read(sourceKvDaoProvider).read(SourceRepoPage.kvOwner, SourceRepoPage.kvKey).then((saved) {
-      if (!mounted) return;
+      if (!mounted || _generation != 0) return;
       _url.text = saved == null || saved.trim().isEmpty ? officialRepoUrls.first : saved;
       _load();
     });
@@ -48,33 +49,47 @@ class _SourceRepoPageState extends ConsumerState<SourceRepoPage> {
 
   Future<void> _load() async {
     final url = _url.text.trim();
+    final token = ++_generation;
+    bool active() => mounted && token == _generation;
     if (url.isEmpty) return;
     setState(() {
+      _entries = null;
       _loading = true;
       _error = null;
     });
     try {
       final entries = await ref.read(sourceRepositoryProvider).fetchIndex(url);
-      await ref.read(sourceKvDaoProvider).write(SourceRepoPage.kvOwner, SourceRepoPage.kvKey, url);
-      if (mounted) setState(() => _entries = entries);
+      if (!active()) return;
+      await ref.read(updateHintsProvider.notifier).selectRepository(url, entries, active);
+      if (active()) setState(() => _entries = entries);
     } catch (error) {
-      if (mounted) setState(() => _error = error);
+      if (active()) setState(() => _error = error);
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (active()) setState(() => _loading = false);
     }
   }
 
-  Future<void> _install(RepoEntry entry) async {
+  Future<void> _install(RepoEntry entry, bool updateOnly) async {
+    final token = _generation;
+    final url = _url.text.trim();
+    bool active() => mounted && token == _generation;
     setState(() => _installing.add(entry.id));
     try {
       final bytes = await ref.read(sourceRepositoryProvider).download(entry);
-      if (mounted && await installSourcePackage(context, ref, bytes)) {
-        ref.read(updateHintsProvider.notifier).sourcesInstalled(<String>[entry.id]);
-      }
+      if (!mounted || !active()) return;
+      final dao = ref.read(sourceKvDaoProvider);
+      await installSourcePackage(
+        context,
+        ref,
+        bytes,
+        expected: entry,
+        updateOnly: updateOnly,
+        stillCurrent: () async => await dao.read(SourceRepoPage.kvOwner, SourceRepoPage.kvKey) == url && active(),
+      );
     } on ManifestException catch (error) {
       if (mounted) await showErrorDialog(context, '安装失败', error.message);
     } catch (error) {
-      if (mounted) await showErrorDialog(context, '下载失败', describeError(error));
+      if (mounted && active()) await showErrorDialog(context, '下载失败', describeError(error));
     } finally {
       if (mounted) setState(() => _installing.remove(entry.id));
     }
@@ -101,7 +116,12 @@ class _SourceRepoPageState extends ConsumerState<SourceRepoPage> {
             child: TextField(
               controller: _url,
               keyboardType: TextInputType.url,
-              onChanged: (_) => setState(() {}),
+              onChanged: (_) => setState(() {
+                _generation++;
+                _entries = null;
+                _error = null;
+                _loading = false;
+              }),
               decoration: InputDecoration(
                 labelText: '仓库索引地址（index.json）',
                 helperText: official ? '官方源仓库：GitHub 上的源包，经 jsDelivr 读取，连不上时自动换节点' : null,
@@ -156,8 +176,16 @@ class _SourceRepoPageState extends ConsumerState<SourceRepoPage> {
                         trailing: _installing.contains(entry.id)
                             ? const SizedBox.square(dimension: 24, child: CircularProgressIndicator(strokeWidth: 2))
                             : FilledButton.tonal(
-                                onPressed: !supported || (current != null && !upgradable) ? null : () => _install(entry),
-                                child: Text(current == null ? '安装' : upgradable ? '更新' : '已是最新'),
+                                onPressed: !supported || (current != null && !upgradable)
+                                    ? null
+                                    : () => _install(entry, current != null),
+                                child: Text(
+                                  current == null
+                                      ? '安装'
+                                      : upgradable
+                                      ? '更新'
+                                      : '已是最新',
+                                ),
                               ),
                       );
                     },

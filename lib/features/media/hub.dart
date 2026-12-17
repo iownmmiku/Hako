@@ -1,3 +1,4 @@
+import '../search/title_index.dart';
 import 'dart:convert';
 import '../../app/providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -105,12 +106,14 @@ Future<({int progress, bool syncFailed})> recordEpisode(
 
 /// 依次应用整批记录，避免同一条目的多次推送互相覆盖。每部番剧只展示最终进度。
 Future<String?> consumeWatchEvents(WidgetRef ref) async {
-  final events = await ref.read(systemBridgeProvider).takeWatchEvents();
+  final bridge = ref.read(systemBridgeProvider);
+  final events = await bridge.pendingWatchEvents();
   final summaries = <String, String>{};
   var failed = false;
   for (final event in events) {
     if (!ref.context.mounted) return null;
     final result = await recordEpisode(ref, event.subjectId, event.title, event.episode, time: event.time);
+    await bridge.ackWatchEvent(event);
     summaries[event.subjectId] = '${event.title} 看到第 ${result.progress} 集';
     failed = failed || result.syncFailed;
   }
@@ -119,7 +122,7 @@ Future<String?> consumeWatchEvents(WidgetRef ref) async {
   return failed ? '$message\n$_syncFailure' : message;
 }
 
-/// 启动和每次回到前台时取走播放器记下的分集，应用后提示。放在 MaterialApp 的 builder 里。
+/// 启动和每次回到前台时读取播放器记下的分集，应用后提示。放在 MaterialApp 的 builder 里。
 class WatchEventsListener extends ConsumerStatefulWidget {
   const WatchEventsListener({super.key, required this.child});
 
@@ -215,8 +218,10 @@ class _CalendarState extends ConsumerState<CalendarPanel> {
         if (quarter(a.date) == selected) rows[a.id] = a.names.first;
       }
     }
-    final q = widget.query.toLowerCase();
-    final matches = rows.entries.where((e) => (index[e.key]?.keywords ?? e.value.toLowerCase()).contains(q)).toList();
+    final q = foldedTitle(widget.query);
+    final matches = rows.entries
+        .where((e) => (index[e.key]?.searchIndex ?? TitleIndex([e.value])).rank(q) < 99)
+        .toList();
     final scheme = Theme.of(context).colorScheme;
     final followed = <String>{
       for (final row in ref.watch(watchListProvider).value ?? const <Map<String, dynamic>>[])
@@ -250,7 +255,10 @@ class _CalendarState extends ConsumerState<CalendarPanel> {
                                 children: [
                                   Text(
                                     '周${"一二三四五六日"[i - 1]}',
-                                    style: TextStyle(fontSize: 11, color: day == i ? scheme.surface : scheme.onSurfaceVariant),
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      color: day == i ? scheme.surface : scheme.onSurfaceVariant,
+                                    ),
                                   ),
                                   Text(
                                     '${today.add(Duration(days: i - today.weekday)).day}',
@@ -365,6 +373,7 @@ class _CalendarState extends ConsumerState<CalendarPanel> {
     );
   }
 }
+
 final subjectInfoProvider = FutureProvider.autoDispose.family<List<Map>, (String, String)>((ref, key) async {
   final source = await ref.watch(mangaSourceProvider('bangumi').future);
   if (key.$2 == 'episodes') {
@@ -521,7 +530,7 @@ class AnimeShelf extends ConsumerWidget {
       loading: () => const LoadingView(),
       error: (e, _) => ErrorView(error: e),
       data: (rows) {
-        rows = rows.where((e) => e['title'].toString().toLowerCase().contains(query.toLowerCase())).toList();
+        rows = rows.where((e) => matchesTitle(e['title'].toString(), query)).toList();
         if (rows.isEmpty) {
           return EmptyState(
             icon: Icons.live_tv_outlined,

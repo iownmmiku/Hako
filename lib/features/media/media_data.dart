@@ -12,6 +12,7 @@ import '../../app/providers.dart';
 import '../../app/routes.dart';
 import '../shared/error_view.dart';
 import 'hub.dart';
+import '../search/title_index.dart';
 import 'novel_text.dart';
 import 'play/magnet.dart';
 
@@ -95,10 +96,7 @@ Future<void> showPlayer(BuildContext context, WidgetRef ref, {String? subjectId,
                   keyboardType: TextInputType.number,
                   inputFormatters: <TextInputFormatter>[FilteringTextInputFormatter.digitsOnly],
                   onChanged: (value) => update(() => firstEpisode = int.tryParse(value) ?? 0),
-                  decoration: InputDecoration(
-                    labelText: '从第几集开始',
-                    errorText: validEpisode() ? null : '请输入有效的正整数集数',
-                  ),
+                  decoration: InputDecoration(labelText: '从第几集开始', errorText: validEpisode() ? null : '请输入有效的正整数集数'),
                 ),
               ],
               const SizedBox(height: 16),
@@ -119,8 +117,7 @@ Future<void> showPlayer(BuildContext context, WidgetRef ref, {String? subjectId,
         ),
         actions: <Widget>[
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('取消')),
-          if (subjectId == null)
-            TextButton(onPressed: () => Navigator.pop(ctx, 'history'), child: const Text('播放历史')),
+          if (subjectId == null) TextButton(onPressed: () => Navigator.pop(ctx, 'history'), child: const Text('播放历史')),
           TextButton(onPressed: validEpisode() ? () => Navigator.pop(ctx, '') : null, child: const Text('本地视频')),
           FilledButton(
             onPressed: validEpisode() && playable(url) ? () => Navigator.pop(ctx, url) : null,
@@ -169,6 +166,7 @@ class Anime {
   final String id, date, format;
   final List<String> names;
   final Map<String, String> sites;
+  late final TitleIndex searchIndex = TitleIndex(names);
   late final String keywords = names.join(' ').toLowerCase();
 }
 
@@ -177,7 +175,9 @@ final animeIndexProvider = FutureProvider<Map<String, Anime>>((ref) async {
   return Isolate.run(() {
     final rows =
         jsonDecode(utf8.decode(gzip.decode(data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes)))) as List;
-    return <String, Anime>{for (final row in rows.cast<List<dynamic>>()) row.first as String: Anime(row)};
+    return <String, Anime>{
+      for (final row in rows.cast<List<dynamic>>()) row.first as String: (Anime(row)..searchIndex.latin),
+    };
   });
 });
 
@@ -313,28 +313,13 @@ enum BookFeed {
   yanqing('言情小说吧', 'https://www.xs8.cn/', '/book/', ''),
   luoqiu('落秋中文', 'https://www.luoqiuzw.com/', '/book/', '/'),
   // 晋江的书目和章节都挂在查询参数上（onebook.php?novelid=&chapterid=），页面是 GB18030。
-  jjwxc(
-    '晋江文学城',
-    'https://www.jjwxc.net/topten.php?t=1&p=1',
-    '',
-    '',
-    queryKey: 'novelid',
-    gbk: true,
-  ),
+  jjwxc('晋江文学城', 'https://www.jjwxc.net/topten.php?t=1&p=1', '', '', queryKey: 'novelid', gbk: true),
   // 三掌门（5200 小说网）是老版笔趣阁目录结构：/files/article/html/{a}/{b}/，页面 GBK。
   zm('三掌门小说', 'https://www.3zm.net/', '', '', gbk: true, bookPath: r'^/files/article/html/(\d+)/(\d+)/$'),
   // 同一家的镜像，域名挂了还能切过去。
   zm2('三掌门镜像', 'https://www.3zmtxt.cc/', '', '', gbk: true, bookPath: r'^/files/article/html/(\d+)/(\d+)/$');
 
-  const BookFeed(
-    this.label,
-    this.url,
-    this.prefix,
-    this.suffix, {
-    this.queryKey,
-    this.gbk = false,
-    this.bookPath,
-  });
+  const BookFeed(this.label, this.url, this.prefix, this.suffix, {this.queryKey, this.gbk = false, this.bookPath});
   final String label, url, prefix, suffix;
 
   /// 书目 id 在查询参数里时用的参数名（例如晋江的 `novelid`）。
@@ -447,12 +432,7 @@ final bookFeedProvider = FutureProvider.autoDispose.family<List<WebBook>, BookFe
       .watch(appHttpProvider)
       .clientFor('_books.${feed.name}', requestsPerSecond: 1, userAgent: bookUserAgent(feed));
   final pages = await ref.read(bookPageTextProvider.future);
-  final body = await pages.fetch(
-    client,
-    feed,
-    feed.url,
-    validateStatus: (status) => feedStatusOk(feed, status),
-  );
+  final body = await pages.fetch(client, feed, feed.url, validateStatus: (status) => feedStatusOk(feed, status));
   return _parseAsync(feed, body);
 });
 
@@ -465,12 +445,7 @@ class BookPageText {
 
   final ByteData gbk;
 
-  Future<String> fetch(
-    Dio client,
-    BookFeed feed,
-    String url, {
-    bool Function(int? status)? validateStatus,
-  }) async {
+  Future<String> fetch(Dio client, BookFeed feed, String url, {bool Function(int? status)? validateStatus}) async {
     if (feed.gbk) {
       final response = await client.get<List<int>>(
         url,

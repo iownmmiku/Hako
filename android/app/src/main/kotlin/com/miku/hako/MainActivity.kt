@@ -23,6 +23,7 @@ import java.util.concurrent.Executors
  * 判断是否计流量网络。对应 Dart 侧的 SystemBridge 和 MethodChannelSystemProxyReader。
  */
 class MainActivity : FlutterActivity() {
+    private val reader = ReadAloud(this)
     private val io = Executors.newSingleThreadExecutor()
     private var pendingPick: MethodChannel.Result? = null
     private var pendingSave: MethodChannel.Result? = null
@@ -33,6 +34,9 @@ class MainActivity : FlutterActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "hako/system")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
+                    "readAloud" -> reader.start(call.argument<String>("text").orEmpty(), result)
+                    "stopReading" -> { reader.stop(); result.success(null) }
+                    "freeSpace" -> result.success(filesDir.usableSpace)
                     "getProxy" -> result.success(readSystemProxy())
                     "isUnmetered" -> result.success(isUnmetered())
                     "setKeepScreenOn" -> {
@@ -56,7 +60,14 @@ class MainActivity : FlutterActivity() {
                         call.argument<Map<String, String>>("sniff")?.filterKeys { it in SNIFF_KEYS }?.forEach { (key, value) -> media.putExtra(key, value) }
                         result.success(runCatching { startActivity(media); true }.getOrDefault(false))
                     }
-                    "takeWatchEvents" -> result.success(WatchEvents.take(this))
+                    "pendingWatchEvents" -> result.success(WatchEvents.pending(this))
+                    "ackWatchEvent" -> {
+                        WatchEvents.acknowledge(this,
+                            requireNotNull(call.argument<String>("subjectId")),
+                            requireNotNull(call.argument<Number>("episode")).toLong(),
+                            requireNotNull(call.argument<Number>("time")).toLong())
+                        result.success(null)
+                    }
                     "openUrl" -> result.success(openUrl(call.argument<String>("url")))
                     "pickFile" -> pickFile(call, result)
                     "readImageRegion" -> io.execute {
@@ -253,6 +264,7 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
+        reader.stop()
         io.shutdown()
         super.onDestroy()
     }

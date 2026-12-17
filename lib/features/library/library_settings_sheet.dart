@@ -21,7 +21,13 @@ Future<void> showLibrarySettings(BuildContext context, {Collection? collection})
         length: 3,
         child: Column(
           children: <Widget>[
-            const TabBar(tabs: <Widget>[Tab(text: '筛选'), Tab(text: '排序'), Tab(text: '显示')]),
+            const TabBar(
+              tabs: <Widget>[
+                Tab(text: '筛选'),
+                Tab(text: '排序'),
+                Tab(text: '显示'),
+              ],
+            ),
             Expanded(
               child: TabBarView(
                 children: <Widget>[
@@ -91,9 +97,9 @@ class _SortTab extends ConsumerWidget {
     Future<void> select(LibrarySort value) async {
       final nextAscending = value == sort ? !ascending : (value == LibrarySort.title);
       if (collection == null) {
-        await ref.read(settingsProvider.notifier).update(
-          (s) => s.copyWith(defaultLibrarySort: value, defaultLibrarySortAscending: nextAscending),
-        );
+        await ref
+            .read(settingsProvider.notifier)
+            .update((s) => s.copyWith(defaultLibrarySort: value, defaultLibrarySortAscending: nextAscending));
       } else {
         await ref.read(libraryDaoProvider).setCollectionSort(collection.id, value.name, nextAscending);
       }
@@ -109,7 +115,11 @@ class _SortTab extends ConsumerWidget {
         for (final value in LibrarySort.values)
           ListTile(
             leading: value == sort
-                ? Icon(value == LibrarySort.random ? Icons.shuffle : (ascending ? Icons.arrow_upward : Icons.arrow_downward))
+                ? Icon(
+                    value == LibrarySort.random
+                        ? Icons.shuffle
+                        : (ascending ? Icons.arrow_upward : Icons.arrow_downward),
+                  )
                 : const SizedBox(width: 24),
             title: Text(librarySortLabel(value)),
             selected: value == sort,
@@ -132,6 +142,23 @@ class LibraryDisplaySettings extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.only(bottom: 24),
       children: <Widget>[
+        Wrap(
+          spacing: 8,
+          children: [
+            for (final (name, mode, n) in [
+              ('大封面', LibraryDisplayMode.coverOnlyGrid, 2),
+              ('均衡', LibraryDisplayMode.comfortableGrid, 3),
+              ('紧凑排列', LibraryDisplayMode.compactGrid, 5),
+              ('清单', LibraryDisplayMode.list, 0),
+            ])
+              ActionChip(
+                label: Text(name),
+                onPressed: () => update(
+                  (s) => s.copyWith(libraryDisplayMode: mode, portraitColumns: n, landscapeColumns: n == 0 ? 0 : n + 2),
+                ),
+              ),
+          ],
+        ),
         ChoiceRow<LibraryDisplayMode>(
           title: '显示方式',
           values: LibraryDisplayMode.values,

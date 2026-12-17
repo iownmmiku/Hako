@@ -21,6 +21,7 @@ class ReaderImage extends StatelessWidget {
     required this.fit,
     this.cropBorders = false,
     this.placeholderExtent,
+    this.onAlternative,
     this.pageNumber,
   });
 
@@ -34,6 +35,7 @@ class ReaderImage extends StatelessWidget {
   final double? placeholderExtent;
 
   /// 加载中显示的页码。
+  final VoidCallback? onAlternative;
   final int? pageNumber;
 
   @override
@@ -224,6 +226,8 @@ class _ReaderImageState extends State<_ReaderImageView> {
                 ),
                 const SizedBox(height: 8),
                 FilledButton.tonal(onPressed: () => setState(() => _start(true)), child: const Text('重试')),
+                if (_config.onAlternative != null)
+                  TextButton(onPressed: _config.onAlternative, child: const Text('换源')),
               ],
             )
           : Column(
@@ -237,9 +241,15 @@ class _ReaderImageState extends State<_ReaderImageView> {
               ],
             );
       return switch (_config.fit) {
-        ReaderImageFit.height => SizedBox(width: extent, child: Center(child: child)),
+        ReaderImageFit.height => SizedBox(
+          width: extent,
+          child: Center(child: child),
+        ),
         ReaderImageFit.contain => Center(child: child),
-        _ => SizedBox(height: extent, child: Center(child: child)),
+        _ => SizedBox(
+          height: extent,
+          child: Center(child: child),
+        ),
       };
     }
     final source = page.source;
@@ -259,7 +269,9 @@ class _ReaderImageState extends State<_ReaderImageView> {
           );
     switch (_config.fit) {
       case ReaderImageFit.contain:
-        return Center(child: AspectRatio(aspectRatio: aspect, child: paint));
+        return Center(
+          child: AspectRatio(aspectRatio: aspect, child: paint),
+        );
       case ReaderImageFit.width:
       case ReaderImageFit.height:
         return AspectRatio(aspectRatio: aspect, child: paint);
@@ -269,7 +281,9 @@ class _ReaderImageState extends State<_ReaderImageView> {
           builder: (context, constraints) {
             var width = source.width / ratio;
             if (constraints.hasBoundedWidth && width > constraints.maxWidth) width = constraints.maxWidth;
-            return Center(child: SizedBox(width: width, height: width / aspect, child: paint));
+            return Center(
+              child: SizedBox(width: width, height: width / aspect, child: paint),
+            );
           },
         );
     }

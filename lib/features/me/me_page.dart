@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/app.dart';
+import 'reading_report.dart';
 import '../../app/providers.dart';
 import '../downloads/download_service.dart';
 import '../updates/app_updates.dart';
@@ -52,8 +53,15 @@ class MePage extends ConsumerWidget {
           entry(Icons.public, '网络', AppRoutes.networkSettings, subtitle: '代理、超时'),
           entry(Icons.storage_outlined, '数据', AppRoutes.dataSettings, subtitle: '备份与恢复、缓存'),
           const _SectionHeader('关于'),
-          if (settings.developerMode)
-            entry(Icons.terminal, '内容源调试台', AppRoutes.debugger(), subtitle: '调用源的方法、查看请求和日志'),
+          if (settings.developerMode) entry(Icons.terminal, '内容源调试台', AppRoutes.debugger(), subtitle: '调用源的方法、查看请求和日志'),
+          ListTile(
+            leading: const Icon(Icons.bar_chart),
+            title: const Text('阅读统计与追番日历'),
+            onTap: () => Navigator.of(
+              context,
+              rootNavigator: true,
+            ).push(MaterialPageRoute(builder: (_) => const ReadingReport())),
+          ),
           entry(Icons.bug_report_outlined, '诊断', AppRoutes.diagnostics, subtitle: '查看和导出运行日志'),
           entry(
             Icons.info_outline,
@@ -78,12 +86,7 @@ class _SectionHeader extends StatelessWidget {
     final theme = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-      child: Text(
-        title,
-        style: theme.textTheme.titleSmall?.copyWith(
-          color: theme.colorScheme.primary,
-        ),
-      ),
+      child: Text(title, style: theme.textTheme.titleSmall?.copyWith(color: theme.colorScheme.primary)),
     );
   }
 }

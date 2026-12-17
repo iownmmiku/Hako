@@ -197,6 +197,9 @@ Future<void> startBackgroundWork(WidgetRef ref) async {
     // 等内置源安装结束再读取源目录。初始化失败也要检查备份。
     unawaited(backup.daily());
   }
+  if (ref.read(settingsProvider).autoCheckUpdates) {
+    unawaited(ref.read(updateHintsProvider.notifier).checkAll());
+  }
   try {
     await ref.read(downloadServiceProvider).resumeOnLaunch();
   } catch (error, stack) {
@@ -206,9 +209,6 @@ Future<void> startBackgroundWork(WidgetRef ref) async {
     await ref.read(updateStatusProvider.notifier).checkIfDue();
   } catch (error, stack) {
     log.e('startup', '自动检查更新失败', error, stack);
-  }
-  if (ref.read(settingsProvider).autoCheckUpdates) {
-    await ref.read(updateHintsProvider.notifier).checkAll();
   }
 }
 

@@ -39,7 +39,7 @@ internal class VideoSniffer(
     private val timeout = Runnable {
         if (!done && web != null) {
             activity.updateLabel("没找到视频地址")
-            activity.hint("没找到视频地址，可以直接在网页里播放")
+            if (activity.hasFallback()) activity.switchEpisodeLine() else activity.hint("没找到视频地址，可以直接在网页里播放")
         }
     }
 

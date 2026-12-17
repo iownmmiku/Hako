@@ -1,3 +1,4 @@
+import '../search/title_index.dart';
 import 'dart:math' as math;
 
 import '../../core/database/daos/library_dao.dart';
@@ -106,7 +107,7 @@ List<LibraryItem> libraryView(
               (collectionId == null ? item.collectionIds.isEmpty : item.collectionIds.contains(collectionId))) &&
           filter.matches(item) &&
           (needle.isEmpty ||
-              item.comic.title.toLowerCase().contains(needle) ||
+              matchesTitle(item.comic.title, needle) ||
               (item.comic.author?.toLowerCase().contains(needle) ?? false)))
         item,
   ];

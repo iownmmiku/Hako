@@ -64,6 +64,10 @@ internal class VideoPlayerController(
     private var subjectId: String? = null
     private val firstEpisode by lazy { activity.intent.getIntExtra("firstEpisode", 1).coerceAtLeast(1) }
     private val completed = mutableSetOf<Int>()
+    private var retries = 0
+    private var introChecked = false
+    private var outroSkipped = false
+    private val subtitleKey get() = "sub:" + activity.hash(videoKey)
     private var subtitle: Uri? = null
     private var shift = 0L
     private val subFiles = mutableListOf<File>()
@@ -174,6 +178,7 @@ internal class VideoPlayerController(
 
         if (requestCode == REQUEST_SUBTITLE) {
             subtitle = files.first()
+            runCatching { activity.contentResolver.takePersistableUriPermission(files.first(), Intent.FLAG_GRANT_READ_URI_PERMISSION) }
             shift = 0
             loadSub()
         } else {
@@ -229,6 +234,8 @@ internal class VideoPlayerController(
         val dialog = AlertDialog.Builder(activity)
             .setTitle(if (fromLaunch) "继续播放" else "最近播放")
             .setItems(titles) { _, i ->
+                recordIfWatched()
+                subjectId = null
                 clearExtras()
                 queue = listOf(Uri.parse(list[i]))
                 play(0, fromHistory = true)
@@ -256,6 +263,9 @@ internal class VideoPlayerController(
         val uri = queue[i]
         videoUri = uri
         videoKey = progressKey(i)
+        retries = 0
+        introChecked = prefs.getInt(activity.hash(videoKey), 0) > 0
+        outroSkipped = false
         subtitle = null
         playWhenReady = true
         activity.updateLabel("第 ${episodeNumber(i)} 集")
@@ -280,6 +290,11 @@ internal class VideoPlayerController(
         player.setMediaItem(MediaItem.fromUri(uri), prefs.getInt(activity.hash(videoKey), 0).toLong())
         player.prepare()
         player.playWhenReady = activity.active
+        prefs.getString(subtitleKey, null)?.let {
+            subtitle = Uri.parse(it)
+            shift = prefs.getLong(subtitleKey + ":shift", 0L)
+            loadSub()
+        }
     }
 
     /** 网络请求带上 App 传来的请求头（防盗链的 Referer、服务器令牌等），允许 http 与 https 互相跳转。 */
@@ -316,6 +331,11 @@ internal class VideoPlayerController(
 
         override fun onPlaybackStateChanged(state: Int) {
             if (video !== player) return
+            if (state == Player.STATE_READY && !introChecked && player.duration > 0) {
+                introChecked = true
+                val intro = prefs.getInt("intro", 0) * 1000L
+                if (intro > 0 && player.isCurrentMediaItemSeekable && player.duration > intro * 3 && player.currentPosition < 1000) player.seekTo(intro)
+            }
             if (state == Player.STATE_ENDED) {
                 recordIfWatched(ended = true)
                 prefs.edit().remove(activity.hash(progressKey(i))).apply()
@@ -336,13 +356,25 @@ internal class VideoPlayerController(
 
         override fun onPlayerError(error: PlaybackException) {
             if (activity.isFinishing || video !== player) return
+            if (error.errorCode in listOf(PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
+                    PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT, PlaybackException.ERROR_CODE_IO_UNSPECIFIED)
+                && retries < 2 && uri.scheme in listOf("http","https")) {
+                retries++
+                activity.hint("网络异常，正在重试 $retries/2")
+                body.postDelayed({
+                    if (video === player && !activity.isFinishing && !activity.isDestroyed) player.prepare()
+                }, retries * 1500L)
+                return
+            }
             activity.immersive(false)
             AlertDialog.Builder(activity)
                 .setMessage("无法播放 · ${error.errorCodeName}")
                 .setPositiveButton("重试") { _, _ -> play(i) }
                 .setNegativeButton("关闭") { _, _ -> activity.finish() }
                 .apply {
-                    if (i + 1 < queue.size) {
+                    if (activity.hasFallback()) {
+                        setNeutralButton("换同集线路") { _, _ -> activity.switchEpisodeLine() }
+                    } else if (i + 1 < queue.size) {
                         setNeutralButton("下一集") { _, _ -> play(i + 1) }
                     } else if (activity.valid(uri.toString())) {
                         setNeutralButton("外部打开") { _, _ -> activity.external(uri.toString()) }
@@ -353,7 +385,15 @@ internal class VideoPlayerController(
     }
 
     fun checkpoint() {
-        if (video?.isPlaying == true) saveVideo()
+        val player = video ?: return
+        if (!player.isPlaying) return
+        saveVideo()
+        val outro = prefs.getInt("outro", 0) * 1000L
+        if (!outroSkipped && outro > 0 && player.isCurrentMediaItemSeekable && player.duration > 3 * outro &&
+            player.duration - player.currentPosition in 1..outro) {
+            outroSkipped = true
+            player.seekTo(player.duration)
+        }
     }
 
     private fun episodeNumber(i: Int): Long = when {
@@ -394,6 +434,24 @@ internal class VideoPlayerController(
         actions["速度 · ${player.playbackParameters.speed}×"] = { showSpeeds(player) }
         actions["画面比例"] = { showResizeModes() }
         actions["外挂字幕 · SRT / VTT"] = { pick(sub = true) }
+        for ((key, title) in listOf("intro" to "跳过片头", "outro" to "跳过片尾")) {
+            val choices = intArrayOf(0, 15, 30, 45, 60, 75, 90, 120)
+            val current = prefs.getInt(key, 0)
+            actions["$title · " + if (current == 0) "关闭" else "${current}秒"] = {
+                AlertDialog.Builder(activity).setTitle("$title（所有长视频）")
+                    .setSingleChoiceItems(choices.map { if (it == 0) "关闭" else "$it 秒" }.toTypedArray(),
+                        choices.indexOf(current)) { dialog, position ->
+                        prefs.edit().putInt(key, choices[position]).apply()
+                        dialog.dismiss()
+                    }.show()
+            }
+        }
+        if (subtitle != null) actions["移除外挂字幕"] = {
+            prefs.edit().remove(subtitleKey).remove(subtitleKey + ":shift").apply()
+            subtitle = null
+            player.setMediaItem(MediaItem.fromUri(videoUri!!), player.currentPosition)
+            player.prepare()
+        }
         actions["字幕大小"] = { showSubtitleSizes() }
         if (subtitle != null) {
             actions["字幕时间 · ${shift}ms"] = { showSubtitleTiming() }
@@ -507,10 +565,17 @@ internal class VideoPlayerController(
                         .build()
                     player.setMediaItem(item, player.currentPosition)
                     player.prepare()
+                    prefs.edit().putString(subtitleKey, uri.toString()).putLong(subtitleKey + ":shift", delay).apply()
                     subFiles.add(file)
                 }
             } catch (e: Exception) {
-                activity.runOnUiThread { activity.hint("无法读取字幕，请使用 UTF-8 SRT 或 VTT") }
+                activity.runOnUiThread {
+                    if (video === player && subtitle == uri && delay == shift) {
+                        prefs.edit().remove(subtitleKey).remove(subtitleKey + ":shift").apply()
+                        subtitle = null
+                        activity.hint("无法读取字幕，请重新选择 UTF-8 SRT 或 VTT")
+                    }
+                }
             }
         }.start()
     }

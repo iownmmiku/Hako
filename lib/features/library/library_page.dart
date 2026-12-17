@@ -1,3 +1,4 @@
+import '../search/title_index.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -254,7 +255,11 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with TickerProviderSt
                   icon: const Icon(Icons.folder_outlined),
                 ),
               if (hasComics)
-                IconButton(tooltip: '检查更新', onPressed: update.running ? null : _refresh, icon: const Icon(Icons.refresh)),
+                IconButton(
+                  tooltip: '检查更新',
+                  onPressed: update.running ? null : _refresh,
+                  icon: const Icon(Icons.refresh),
+                ),
             ],
             bottom: bottom,
           );
@@ -308,7 +313,17 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with TickerProviderSt
                   ),
                 ],
               ),
-            Expanded(child: body),
+            Expanded(
+              child: MediaQuery.sizeOf(context).width >= 940 && _kind == null && !selecting
+                  ? Row(
+                      children: [
+                        Expanded(child: body),
+                        const VerticalDivider(width: 1),
+                        const SizedBox(width: 300, child: NovelHistory()),
+                      ],
+                    )
+                  : body,
+            ),
           ],
         ),
       ),
@@ -561,7 +576,7 @@ class _Overview extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final q = query.toLowerCase();
-    bool match(String title) => q.isEmpty || title.toLowerCase().contains(q);
+    bool match(String title) => matchesTitle(title, q);
     final watch = ref.watch(watchListProvider).value ?? const <Map<String, dynamic>>[];
     final local = ref.watch(textShelfProvider).value ?? const <String, String>{};
     final saved = ref.watch(savedBooksProvider).value ?? const <String, String>{};
@@ -589,7 +604,8 @@ class _Overview extends ConsumerWidget {
           subtitle: comicSubtitle(item.comic),
           kind: MediaKind.comic,
           badges: <TileBadge>[
-            if (settings.unreadBadge && item.comic.unreadCount > 0) TileBadge('${item.comic.unreadCount}', primary: true),
+            if (settings.unreadBadge && item.comic.unreadCount > 0)
+              TileBadge('${item.comic.unreadCount}', primary: true),
           ],
           selected: selected.contains(item.comic.id),
           onTap: () => onOpen(item.comic),
@@ -632,7 +648,9 @@ class _Overview extends ConsumerWidget {
       physics: const AlwaysScrollableScrollPhysics(),
       slivers: <Widget>[
         if (continueRow != null) SliverToBoxAdapter(child: continueRow),
-        SliverToBoxAdapter(child: SectionHeader(title: '收藏', note: '· ${tiles.length} 部')),
+        SliverToBoxAdapter(
+          child: SectionHeader(title: '收藏', note: '· ${tiles.length} 部'),
+        ),
         if (tiles.isEmpty)
           const SliverToBoxAdapter(
             child: Padding(

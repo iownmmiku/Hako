@@ -90,6 +90,18 @@ class MediaActivity : Activity() {
     }
 
     /** 在网页里等视频请求出现，找到后交给播放器；找不到时网页留着，用户可以直接在网页里看。 */
+    internal fun hasFallback() = mode == "sniff" && platformLinks().any { it.second != start && valid(it.second) }
+
+    internal fun switchEpisodeLine() {
+        val choices = platformLinks().filter { it.second != start && valid(it.second) }
+        if (choices.isEmpty() || isFinishing || isDestroyed) return
+        android.app.AlertDialog.Builder(this).setTitle("同一集的其他线路")
+            .setItems(choices.map { it.first }.toTypedArray()) { _, i ->
+                startActivity(android.content.Intent(intent).putExtra("url", choices[i].second))
+                finish()
+            }.setNegativeButton("取消", null).show()
+    }
+
     private fun sniff() {
         updateLabel("正在查找视频地址…")
         sniffer = VideoSniffer(this, body, start) { url, headers ->

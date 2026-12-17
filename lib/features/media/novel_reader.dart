@@ -12,6 +12,92 @@ class _NovelReader extends ConsumerStatefulWidget {
 
 class _ReaderState extends ConsumerState<_NovelReader> with WidgetsBindingObserver {
   Timer? _checkpoint;
+  Timer? _auto;
+  bool _speaking = false;
+  int _script = 0, _speechId = 0;
+  late final _voice = ref.read(systemBridgeProvider);
+  String _convert(String value) => switch (_script) {
+    1 => convertScript(value),
+    2 => convertScript(value, traditional: true),
+    _ => value,
+  };
+  void _stopSpeech() {
+    if (_speaking) {
+      _speechId++;
+      _speaking = false;
+      _voice.stopReading();
+    }
+  }
+
+  void _pauseTools() {
+    _stopSpeech();
+    _auto?.cancel();
+    _auto = null;
+  }
+
+  Future<void> _tool(int v) async {
+    final speaking = _speaking;
+    setState(_pauseTools);
+    if (v < 0) {
+      if (speaking) return;
+      final token = ++_speechId;
+      setState(() => _speaking = true);
+      final ok = await _voice.readAloud(_convert(_body));
+      if (!mounted || _speechId != token) return;
+      setState(() => _speaking = false);
+      if (!ok) showMessage(context, '无法朗读，请检查系统语音引擎和语言包');
+    } else if (v < 3) {
+      _save();
+      setState(() => _script = v);
+      _save();
+    } else if (v > 3) {
+      if (_mode != 0) {
+        showMessage(context, '请先切换到滚动模式');
+        return;
+      }
+      _auto = Timer.periodic(const Duration(milliseconds: 40), (timer) {
+        if (_restoring || _advancing || _fetching) return;
+        if (!_scroll.hasClients || _scroll.position.extentAfter <= 0 || ModalRoute.of(context)?.isCurrent == false) {
+          setState(_pauseTools);
+          return;
+        }
+        _scroll.jumpTo((_scroll.offset + v / 25).clamp(0, _scroll.position.maxScrollExtent));
+      });
+    }
+  }
+
+  late final _cache = Directory(p.join(ref.read(appPathsProvider).cache.path, 'novels'));
+  Future<String> _cached(String key, Future<String> Function() download, {bool Function(String)? valid}) async {
+    final file = File(p.join(_cache.path, sha256.convert(utf8.encode(key)).toString()));
+    if (await file.exists()) {
+      try {
+        final cached = await file.readAsString();
+        if (cached.isNotEmpty &&
+            (valid?.call(cached) ?? true) &&
+            DateTime.now().difference(await file.lastModified()) < const Duration(hours: 12)) {
+          return cached;
+        }
+      } on FormatException catch (_) {
+        await file.delete();
+      } on FileSystemException catch (_) {}
+    }
+    String body;
+    try {
+      body = await download();
+      if (body.isEmpty) throw const FormatException();
+    } catch (_) {
+      if (await file.exists()) return file.readAsString();
+      rethrow;
+    }
+    try {
+      await file.parent.create(recursive: true);
+      final part = File('${file.path}.${DateTime.now().microsecondsSinceEpoch}.tmp');
+      await part.writeAsString(body);
+      await part.rename(file.path);
+    } on FileSystemException catch (_) {}
+    return body;
+  }
+
   void _scrolled() {
     if (!_restoring && _mode == 0 && _sections != null) {
       _advanceIfPassed();
@@ -90,6 +176,7 @@ class _ReaderState extends ConsumerState<_NovelReader> with WidgetsBindingObserv
     // 下一次布局时内容和位置一起变，画面不跳也不闪。
     _scroll.position.correctBy(-shift);
     setState(() {
+      _stopSpeech();
       _chapter = _nextIndex;
       _body = body;
       _fraction = 0;
@@ -113,7 +200,10 @@ class _ReaderState extends ConsumerState<_NovelReader> with WidgetsBindingObserv
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state != AppLifecycleState.resumed) _save();
+    if (state != AppLifecycleState.resumed) {
+      _pauseTools();
+      _save();
+    }
   }
 
   late final SourceKvDao _dao;
@@ -123,8 +213,10 @@ class _ReaderState extends ConsumerState<_NovelReader> with WidgetsBindingObserv
   Future<String> _read(int i) async {
     if (_online == null) return (await _dao.read(_scope, 'section:${widget.id}:$i'))!;
     final url = _online![i].url;
-    final text = await _fetchBook(ref, url);
-    return compute(publicText, (url, text));
+    return _cached('chapter:$url', () async {
+      final text = await _fetchBook(ref, url);
+      return compute(publicText, (url, text));
+    });
   }
 
   List<String>? _sections;
@@ -333,7 +425,15 @@ class _ReaderState extends ConsumerState<_NovelReader> with WidgetsBindingObserv
   Future<void> _load() async {
     try {
       if (widget.url != null) {
-        _online = await fetchDirectory(ref, widget.url!);
+        final lastKnown = await _dao.read(_scope, 'latest:${widget.url}');
+        final tocData = await _cached('directory:${widget.url}', () async {
+          final items = await fetchDirectory(ref, widget.url!);
+          if (items.isEmpty) throw const FormatException();
+          return jsonEncode([
+            for (final i in items) [i.name, i.url],
+          ]);
+        }, valid: (data) => lastKnown == null || (jsonDecode(data) as List).last[1] == lastKnown);
+        _online = [for (final item in jsonDecode(tocData) as List) (name: item[0] as String, url: item[1] as String)];
         await _dao.write(_scope, 'latest:${widget.url}', _online!.last.url);
       }
       var toc = _online == null
@@ -359,6 +459,7 @@ class _ReaderState extends ConsumerState<_NovelReader> with WidgetsBindingObserv
       _chapter = ((position['chapter'] as int?) ?? 0).clamp(0, parts.length - 1);
       _size = (position['size'] as num?)?.toDouble().clamp(14, 32) ?? 19;
       _fraction = (position['fraction'] as num?)?.toDouble().clamp(0, 1) ?? 0;
+      _script = position['script'] ?? 0;
       _mode = position['mode'] ?? 0;
       _line = position['line'] ?? 1.85;
       _spacing = position['spacing'] ?? 0.0;
@@ -413,6 +514,7 @@ class _ReaderState extends ConsumerState<_NovelReader> with WidgetsBindingObserv
         if (_online != null) 'url': _online![_chapter].url,
         'size': _size,
         'fraction': _fraction,
+        'script': _script,
         'mode': _mode,
         'night': _night,
         'paper': _paper,
@@ -438,6 +540,7 @@ class _ReaderState extends ConsumerState<_NovelReader> with WidgetsBindingObserv
       if (mounted && token == _request) setState(() => _fetching = false);
     }
     if (!mounted || token != _request) return;
+    _stopSpeech();
     _body = body;
     setState(() {
       _chapter = i;
@@ -461,6 +564,7 @@ class _ReaderState extends ConsumerState<_NovelReader> with WidgetsBindingObserv
     WidgetsBinding.instance.removeObserver(this);
     _checkpoint?.cancel();
     _save();
+    _pauseTools();
     _scroll.dispose();
     super.dispose();
   }
@@ -508,7 +612,9 @@ class _ReaderState extends ConsumerState<_NovelReader> with WidgetsBindingObserv
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      ReadingClock(dao: _dao, kind: '小说', active: _sections != null && _body.isNotEmpty, child: _content(context));
+  Widget _content(BuildContext context) {
     final sections = _sections;
     final theme = Theme.of(context);
     if (sections == null) {
@@ -529,7 +635,7 @@ class _ReaderState extends ConsumerState<_NovelReader> with WidgetsBindingObserv
     final look = _look(theme.colorScheme);
     final insets = MediaQuery.paddingOf(context);
     final style = TextStyle(fontSize: _size, height: _line, fontFamily: _font, letterSpacing: 0.5, color: look.ink);
-    final content = _body.replaceAll('\n', '\n' * (1 + _spacing.round()));
+    final content = _convert(_body).replaceAll('\n', '\n' * (1 + _spacing.round()));
     final chapterName = _online == null ? sections[_chapter] : _online![_chapter].name;
     void toggle() => setState(() => _chrome = !_chrome);
     final body = _mode != 0
@@ -539,7 +645,7 @@ class _ReaderState extends ConsumerState<_NovelReader> with WidgetsBindingObserv
             child: Padding(
               padding: EdgeInsets.fromLTRB(24, insets.top + 20, 24, insets.bottom + 28),
               child: _Pages(
-                key: ValueKey((_chapter, _mode, _size, _line, _spacing, _font)),
+                key: ValueKey((_chapter, _mode, _script, _size, _line, _spacing, _font)),
                 text: content,
                 style: style,
                 position: _fraction,
@@ -556,7 +662,7 @@ class _ReaderState extends ConsumerState<_NovelReader> with WidgetsBindingObserv
           )
         : NotificationListener<ScrollEndNotification>(
             onNotification: (_) {
-              if (!_restoring) _save();
+              if (!_restoring && _auto == null) _save();
               return false;
             },
             child: SingleChildScrollView(
@@ -630,6 +736,19 @@ class _ReaderState extends ConsumerState<_NovelReader> with WidgetsBindingObserv
                               ],
                             ),
                           ),
+                          PopupMenuButton<int>(
+                            tooltip: '阅读工具',
+                            icon: Icon(Icons.more_vert, color: look.ink),
+                            onSelected: _tool,
+                            itemBuilder: (_) => [
+                              PopupMenuItem(value: -1, child: Text(_speaking ? '停止朗读' : '朗读本章')),
+                              if (_auto != null) const PopupMenuItem(value: 3, child: Text('停止滚屏')),
+                              for (final speed in [20, 45, 80])
+                                PopupMenuItem(value: speed, child: Text('自动滚屏  $speed 像素/秒')),
+                              for (final (i, name) in ['原文', '简体', '繁體'].indexed)
+                                CheckedPopupMenuItem(value: i, checked: _script == i, child: Text(name)),
+                            ],
+                          ),
                           if (_fetching)
                             const Padding(
                               padding: EdgeInsets.all(12),
@@ -639,7 +758,8 @@ class _ReaderState extends ConsumerState<_NovelReader> with WidgetsBindingObserv
                             IconButton(
                               tooltip: '原站阅读',
                               icon: const Icon(Icons.open_in_browser),
-                              onPressed: () => openSite(context, ref, _online?[_chapter].url ?? widget.url!, mode: 'book'),
+                              onPressed: () =>
+                                  openSite(context, ref, _online?[_chapter].url ?? widget.url!, mode: 'book'),
                             ),
                           IconButton(
                             tooltip: _marks.containsKey(_chapter) ? '移除本章书签' : '加入书签',
@@ -695,7 +815,7 @@ class _ReaderState extends ConsumerState<_NovelReader> with WidgetsBindingObserv
               ],
             ),
           ),
-          SelectableText(next.replaceAll('\n', '\n' * (1 + _spacing.round())), style: style, onTap: toggle),
+          SelectableText(_convert(next).replaceAll('\n', '\n' * (1 + _spacing.round())), style: style, onTap: toggle),
         ],
       );
     }
@@ -798,11 +918,7 @@ class _ReaderState extends ConsumerState<_NovelReader> with WidgetsBindingObserv
                   ),
                   Text(
                     '${shown + 1} / $count',
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: look.ink,
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    ),
+                    style: TextStyle(fontSize: 13, color: look.ink, fontFeatures: const [FontFeature.tabularFigures()]),
                   ),
                   IconButton(
                     tooltip: '下一章',
@@ -874,6 +990,7 @@ class _ReaderState extends ConsumerState<_NovelReader> with WidgetsBindingObserv
     );
   }
 }
+
 class _Pages extends StatefulWidget {
   const _Pages({
     super.key,

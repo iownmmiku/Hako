@@ -4,6 +4,21 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 
+String redactLog(String text) => text
+    .replaceAll(RegExp(r'''(?:https?|wss?|file|content)://[^\s"'<>]+''', caseSensitive: false), '[链接]')
+    .replaceAll(
+      RegExp(r'''(?:[a-z]:[\\/]|/(?:data|storage|sdcard|home|users|private|tmp)/)[^\r\n"']+''', caseSensitive: false),
+      '[路径]',
+    )
+    .replaceAll(
+      RegExp(
+        r'''(?:set-cookie|cookie|authorization|bearer|token|pass(?:word|wd)?|secret|api[-_]?key|session(?:id)?|username|account|密码|账号)["']?\s*[:=\s]\s*[^\r\n]*''',
+        caseSensitive: false,
+      ),
+      '[凭据]',
+    )
+    .replaceAll(RegExp(r'[\w.+-]+@[\w.-]+\.\w+'), '[邮箱]');
+
 enum LogLevel { debug, info, warning, error }
 
 class LogEntry {
@@ -38,7 +53,7 @@ class LogEntry {
       ..write(message);
     if (error != null) buffer.write('\n  error: $error');
     if (stackTrace != null) buffer.write('\n$stackTrace');
-    return buffer.toString();
+    return redactLog(buffer.toString());
   }
 
   static String _twoDigits(int value) => value.toString().padLeft(2, '0');
@@ -49,11 +64,7 @@ class LogEntry {
 /// 内存里保留最近一段日志供诊断页查看，另外可以挂一个滚动文件做持久化。
 /// 源插件里的 console 输出也会走这里，所以调试台能和请求记录一起看。
 class Logger {
-  Logger({
-    this.maxEntries = 3000,
-    this.minLevel = LogLevel.debug,
-    bool? echo,
-  }) : echoToConsole = echo ?? kDebugMode;
+  Logger({this.maxEntries = 3000, this.minLevel = LogLevel.debug, bool? echo}) : echoToConsole = echo ?? kDebugMode;
 
   final int maxEntries;
   LogLevel minLevel;
@@ -62,8 +73,7 @@ class Logger {
   final bool echoToConsole;
 
   final List<LogEntry> _entries = <LogEntry>[];
-  final StreamController<LogEntry> _controller =
-      StreamController<LogEntry>.broadcast();
+  final StreamController<LogEntry> _controller = StreamController<LogEntry>.broadcast();
   final List<FileSink> _fileSinks = <FileSink>[];
 
   List<LogEntry> get entries => List.unmodifiable(_entries);
@@ -75,19 +85,12 @@ class Logger {
 
   void i(String tag, String message) => log(LogLevel.info, tag, message);
 
-  void w(String tag, String message, [Object? error]) =>
-      log(LogLevel.warning, tag, message, error: error);
+  void w(String tag, String message, [Object? error]) => log(LogLevel.warning, tag, message, error: error);
 
   void e(String tag, String message, [Object? error, StackTrace? stackTrace]) =>
       log(LogLevel.error, tag, message, error: error, stackTrace: stackTrace);
 
-  void log(
-    LogLevel level,
-    String tag,
-    String message, {
-    Object? error,
-    StackTrace? stackTrace,
-  }) {
+  void log(LogLevel level, String tag, String message, {Object? error, StackTrace? stackTrace}) {
     if (level.index < minLevel.index) return;
     final entry = LogEntry(
       time: DateTime.now(),
@@ -105,6 +108,9 @@ class Logger {
     final line = entry.format();
     for (final sink in _fileSinks) {
       sink.write(line);
+      if (tag == 'uncaught' || tag == 'flutter') {
+        sink.crash('${entry.time.toIso8601String()}\n$line');
+      }
     }
     if (echoToConsole) {
       // ignore: avoid_print
@@ -119,21 +125,12 @@ class Logger {
     int maxFileBytes = 2 * 1024 * 1024,
     int maxFiles = 5,
   }) {
-    _fileSinks.add(
-      FileSink(
-        directory,
-        baseName: baseName,
-        maxFileBytes: maxFileBytes,
-        maxFiles: maxFiles,
-      ),
-    );
+    _fileSinks.add(FileSink(directory, baseName: baseName, maxFileBytes: maxFileBytes, maxFiles: maxFiles));
   }
 
   /// 导出为文本，供诊断页分享。[limit] 限定最多导出最近多少条。
   String exportText({int? limit}) {
-    final start = limit == null
-        ? 0
-        : (_entries.length - limit).clamp(0, _entries.length);
+    final start = limit == null ? 0 : (_entries.length - limit).clamp(0, _entries.length);
     return _entries.skip(start).map((entry) => entry.format()).join('\n');
   }
 
@@ -150,12 +147,8 @@ class Logger {
 
 /// 单文件的日志写入器，写满后轮转：app.log → app.log.1 → … → app.log.N。
 class FileSink {
-  FileSink(
-    Directory directory, {
-    required this.baseName,
-    required this.maxFileBytes,
-    required this.maxFiles,
-  }) : _directory = directory;
+  FileSink(Directory directory, {required this.baseName, required this.maxFileBytes, required this.maxFiles})
+    : _directory = directory;
 
   final String baseName;
   final int maxFileBytes;
@@ -165,19 +158,31 @@ class FileSink {
   int _written = 0;
   Future<void> _pending = Future<void>.value();
 
-  String _path([String? suffix]) =>
-      '${_directory.path}${Platform.pathSeparator}$baseName.log${suffix ?? ''}';
+  String _path([String? suffix]) => '${_directory.path}${Platform.pathSeparator}$baseName.log${suffix ?? ''}';
+
+  void crash(String text) {
+    _pending = _pending
+        .then((_) async {
+          await _directory.create(recursive: true);
+          await File(
+            '${_directory.path}${Platform.pathSeparator}last-crash.txt',
+          ).writeAsString(text.length > 32768 ? text.substring(0, 32768) : text, flush: true);
+        })
+        .catchError((Object _) {});
+  }
 
   Future<void> write(String line) {
     final payload = utf8.encode('$line\n');
-    _pending = _pending.then((_) async {
-      final sink = await _open();
-      sink.add(payload);
-      _written += payload.length;
-      if (_written >= maxFileBytes) await _rotate();
-    }).catchError((Object error) {
-      // 日志写失败不能影响业务，静默忽略。
-    });
+    _pending = _pending
+        .then((_) async {
+          final sink = await _open();
+          sink.add(payload);
+          _written += payload.length;
+          if (_written >= maxFileBytes) await _rotate();
+        })
+        .catchError((Object error) {
+          // 日志写失败不能影响业务，静默忽略。
+        });
     return _pending;
   }
 

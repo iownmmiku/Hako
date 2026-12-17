@@ -67,6 +67,15 @@ void main() {
       expect(calls, <String>['cdn.jsdelivr.net']);
     });
 
+    test('官方仓库的摘要缺失时换镜像', () async {
+      final repo = SourceRepository(
+        (url) async => url.host == 'gcore.jsdelivr.net'
+            ? _bytes('[{"id":"demo","version":"0.2.0","url":"demo.zip"}]')
+            : _bytes(_index(zip)),
+      );
+      expect((await repo.fetchIndex(officialRepoUrls.first)).single.url.host, 'testingcf.jsdelivr.net');
+    });
+
     test('镜像一直没有响应时，等到超时就换下一个', () async {
       final repo = SourceRepository(
         (url) => url.host == 'gcore.jsdelivr.net' ? Completer<Uint8List>().future : Future<Uint8List>.value(_bytes(_index(zip))),

@@ -154,58 +154,93 @@ class UpdateHintsNotifier extends Notifier<UpdateHints> {
     return release;
   }
 
-  /// 查已装的内容源有没有新版本。
+  int _generation = 0;
+  String? _repository;
+  List<RepoEntry> _index = const [];
+
   Future<List<RepoEntry>> checkSources() async {
+    final generation = ++_generation;
     await ref.read(sourcesReadyProvider.future);
-    final entries = await ref.read(sourceRepositoryProvider).fetchIndex(await currentRepoUrl(ref));
+    final url = await currentRepoUrl(ref);
+    final entries = await ref.read(sourceRepositoryProvider).fetchIndex(url);
+    if (await currentRepoUrl(ref) != url || generation != _generation) return state.sources;
+    _repository = url;
+    _index = entries;
+    return _refresh();
+  }
+
+  int _revision = 0;
+  Future<List<RepoEntry>> _refresh() async {
+    final revision = ++_revision;
     final installed = await ref.read(sourceManagerProvider).all();
-    final pending = pendingSourceUpdates(entries, installed, appVersion);
+    if (revision != _revision) return state.sources;
+    final pending = pendingSourceUpdates(_index, installed, appVersion);
     state = UpdateHints(release: state.release, sources: pending);
     return pending;
   }
 
-  /// 启动时调用。失败只记日志。
+  Future<void> selectRepository(String url, List<RepoEntry> entries, bool Function() active) async {
+    final generation = ++_generation;
+    final dao = ref.read(sourceKvDaoProvider);
+    await dao.attachedDatabase.transaction(() async {
+      await dao.write(SourceRepoPage.kvOwner, SourceRepoPage.kvKey, url);
+      if (!active() || generation != _generation) throw const ManifestException('仓库选择已变化');
+    });
+    if (generation != _generation) return;
+    _repository = url;
+    _index = entries;
+    state = UpdateHints(release: state.release);
+    await _refresh();
+  }
+
+  Future<void> installedChanged(String id) async {
+    ref.invalidate(mangaSourceProvider(id));
+    if (_repository != null) await _refresh();
+  }
+
   Future<void> checkAll() async {
     final log = ref.read(loggerProvider);
-    try {
-      await checkApp();
-    } catch (error) {
-      log.w('update', '检查次元匣新版本失败', error);
+    Future<void> run(String name, Future<Object?> Function() check) async {
+      try {
+        await check();
+      } catch (error) {
+        log.w('update', '检查$name失败', error);
+      }
     }
-    try {
-      await checkSources();
-    } catch (error) {
-      log.w('update', '检查内容源更新失败', error);
-    }
+
+    await Future.wait([run('次元匣新版本', checkApp), run('内容源更新', checkSources)]);
   }
 
-  /// 这些源已经装上新版本了，从提示里去掉。
-  void sourcesInstalled(Iterable<String> ids) {
-    final done = ids.toSet();
-    state = UpdateHints(
-      release: state.release,
-      sources: <RepoEntry>[for (final entry in state.sources) if (!done.contains(entry.id)) entry],
-    );
-  }
-
-  /// 一次更新 [entries] 里的源。返回更新失败的源名和原因。
+  /// 批量更新只接受仍在当前仓库提示中的项目，下载完成后再次确认。
   Future<List<String>> installSources(List<RepoEntry> entries) async {
     final repo = ref.read(sourceRepositoryProvider);
     final manager = ref.read(sourceManagerProvider);
     final failures = <String>[];
-    final done = <String>[];
+    final url = _repository;
     for (final entry in entries) {
+      Future<bool> current() async =>
+          url != null && await currentRepoUrl(ref) == url && _repository == url && state.sources.contains(entry);
       try {
-        final row = await manager.installZip(await repo.download(entry));
-        ref.invalidate(mangaSourceProvider(row.id));
-        done.add(entry.id);
+        final row = await manager.find(entry.id);
+        if (!await current() || row == null || Version.parse(row.version) >= Version.parse(entry.version)) {
+          if (url != await currentRepoUrl(ref) && _repository == url) {
+            _generation++;
+            _index = const [];
+            _repository = null;
+            state = UpdateHints(release: state.release);
+          }
+          throw const ManifestException('更新提示已过期，已跳过');
+        }
+        final bytes = await repo.download(entry);
+        await manager.installZip(bytes, expected: entry, updateOnly: true, stillCurrent: current);
+        ref.invalidate(mangaSourceProvider(entry.id));
       } on ManifestException catch (error) {
         failures.add('${entry.name}：${error.message}');
       } catch (error) {
         failures.add('${entry.name}：${describeError(error)}');
       }
     }
-    sourcesInstalled(done);
+    await _refresh();
     return failures;
   }
 }

@@ -90,7 +90,10 @@ final _mikanProvider = FutureProvider.autoDispose.family<List<MikanRelease>, (St
 }, retry: _noRetry);
 
 /// 动漫花园镜像（AnimeGarden）的搜索结果。键是（名字，筛选条件）。
-final _gardenProvider = FutureProvider.autoDispose.family<List<GardenRelease>, (String, GardenFilter)>((ref, args) async {
+final _gardenProvider = FutureProvider.autoDispose.family<List<GardenRelease>, (String, GardenFilter)>((
+  ref,
+  args,
+) async {
   final (title, filter) = args;
   final body = await animeFetcher(
     ref.read(appHttpProvider),
@@ -162,8 +165,7 @@ class _PlaySourcesPageState extends ConsumerState<PlaySourcesPage> {
               Wrap(
                 spacing: 8,
                 children: <Widget>[
-                  for (final name in choices)
-                    ActionChip(label: Text(name), onPressed: () => Navigator.pop(ctx, name)),
+                  for (final name in choices) ActionChip(label: Text(name), onPressed: () => Navigator.pop(ctx, name)),
                 ],
               ),
             ],
@@ -205,10 +207,7 @@ class _PlaySourcesPageState extends ConsumerState<PlaySourcesPage> {
                 title: Text(_query, maxLines: 2, overflow: TextOverflow.ellipsis),
                 subtitle: const Text('点名字可以换一个再搜'),
                 onTap: _editQuery,
-                trailing: _EpisodeStepper(
-                  value: _episode,
-                  onChanged: (value) => setState(() => _episode = value),
-                ),
+                trailing: _EpisodeStepper(value: _episode, onChanged: (value) => setState(() => _episode = value)),
               ),
               const Divider(height: 1),
               for (final (subscription, source) in s.enabledWebSources)
@@ -298,7 +297,7 @@ class _Player {
   static int? _whole(double? number) =>
       number != null && number >= 1 && number == number.truncateToDouble() ? number.toInt() : null;
 
-  Future<void> web(WebSource source, WebEpisode episode) async {
+  Future<void> web(WebSource source, WebEpisode episode, List<WebChannel> channels) async {
     final number = _whole(episode.number);
     await _open(
       source.name,
@@ -307,6 +306,12 @@ class _Player {
           .openMedia(
             episode.url,
             'sniff',
+            alternatives: {
+              if (number != null)
+                for (final (i, channel) in channels.indexed)
+                  for (final e in channel.episodes)
+                    if (e.number == number) '线路 ${i + 1} · ${channel.name}': e.url,
+            },
             // 认不出集号时不关联条目，免得记错进度。
             subjectId: number == null ? null : subjectId,
             subjectTitle: title,

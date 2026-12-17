@@ -109,7 +109,13 @@ class SourceRepository {
           base,
           mirrors: <Uri>[...bases.skip(index + 1), ...bases.take(index)],
         );
-        if (isOfficialRepo(base.toString())) _preferredMirror = base.toString();
+        if (isOfficialRepo(base.toString())) {
+          final digest = RegExp(r'^[0-9a-f]{64}$');
+          if (entries.isEmpty || entries.any((item) => !digest.hasMatch(item.sha256 ?? ''))) {
+            throw const ManifestException('官方源仓库缺少有效的 SHA-256 校验信息');
+          }
+          _preferredMirror = base.toString();
+        }
         return entries;
       } catch (error, stack) {
         firstError ??= error;

@@ -55,7 +55,7 @@ class ErrorView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            Text(message, textAlign: TextAlign.center, style: text.bodyMedium?.copyWith(color: scheme.error)),
+            Text(message,maxLines:3,overflow:TextOverflow.ellipsis, textAlign: TextAlign.center, style: text.bodyMedium?.copyWith(color: scheme.error)),
             const SizedBox(height: 8),
             Wrap(spacing: 8, children: actions),
           ],
@@ -63,7 +63,7 @@ class ErrorView extends StatelessWidget {
       );
     }
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(horizontal: 32),
         child: Column(
           mainAxisSize: MainAxisSize.min,

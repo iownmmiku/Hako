@@ -9,6 +9,7 @@ import '../../source/providers.dart';
 import '../shared/error_view.dart';
 import '../shared/paged_comic_grid.dart';
 import 'media_data.dart';
+import '../search/title_index.dart';
 import 'hub.dart';
 import 'text_reader.dart';
 
@@ -64,7 +65,9 @@ class _DiscoveryState extends ConsumerState<MediaDiscovery> with AutomaticKeepAl
             decoration: InputDecoration(
               isDense: true,
               filled: true,
-              fillColor: scheme.brightness == Brightness.dark ? scheme.surfaceContainerHigh : scheme.surfaceContainerLowest,
+              fillColor: scheme.brightness == Brightness.dark
+                  ? scheme.surfaceContainerHigh
+                  : scheme.surfaceContainerLowest,
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(32),
                 borderSide: BorderSide(color: scheme.outlineVariant),
@@ -92,10 +95,10 @@ class _DiscoveryState extends ConsumerState<MediaDiscovery> with AutomaticKeepAl
                       },
                     ),
                   IconButton(
-                      tooltip: '平台搜索',
-                      icon: const Icon(Icons.travel_explore),
-                      onPressed: () => showSites(context, ref, _input.text.trim(), anime: anime),
-                    ),
+                    tooltip: '平台搜索',
+                    icon: const Icon(Icons.travel_explore),
+                    onPressed: () => showSites(context, ref, _input.text.trim(), anime: anime),
+                  ),
                 ],
               ),
             ),
@@ -162,12 +165,19 @@ class _DiscoveryState extends ConsumerState<MediaDiscovery> with AutomaticKeepAl
         loading: () => const LoadingView(),
         error: (e, _) => ErrorView(error: e, onRetry: () => ref.invalidate(animeIndexProvider)),
         data: (index) {
-          final q = _query.toLowerCase();
+          final q = foldedTitle(_query);
           final items = index.values
               .where(
-                (e) => (_platform == null || e.sites.containsKey(_platform)) && (q.isEmpty || e.keywords.contains(q)),
+                (e) =>
+                    (_platform == null || e.sites.containsKey(_platform)) && (q.isEmpty || e.searchIndex.rank(q) < 99),
               )
               .toList();
+          if (q.isNotEmpty) {
+            items.sort((a, b) {
+              final byRank = a.searchIndex.rank(q).compareTo(b.searchIndex.rank(q));
+              return byRank != 0 ? byRank : b.date.compareTo(a.date);
+            });
+          }
           return Column(
             children: [
               Row(

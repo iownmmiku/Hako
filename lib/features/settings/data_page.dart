@@ -1,4 +1,11 @@
 import 'dart:io';
+import 'dart:convert';
+import '../../core/log/logger.dart';
+import 'secure_backup.dart';
+import 'webdav.dart';
+import '../media/media_data.dart';
+import '../media/text_reader.dart';
+import '../media/hub.dart';
 
 import 'package:archive/archive.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -17,6 +24,7 @@ import 'backup_service.dart';
 
 final Provider<BackupService> backupServiceProvider = Provider<BackupService>((ref) {
   return BackupService(
+    freeSpace: ref.watch(systemBridgeProvider).freeSpace,
     db: ref.watch(appDbProvider),
     settings: ref.watch(settingsStoreProvider),
     paths: ref.watch(appPathsProvider),
@@ -41,9 +49,9 @@ Future<String?> exportFile(SystemBridge bridge, AppPaths paths, File file, {requ
 Future<File> packLogs(AppPaths paths, {DateTime? now}) async {
   final archive = Archive();
   if (await paths.logs.exists()) {
-    await for (final entity in paths.logs.list()) {
+    await for (final entity in paths.logs.list(followLinks: false)) {
       if (entity is! File) continue;
-      final bytes = await entity.readAsBytes();
+      final bytes = utf8.encode(redactLog(utf8.decode(await entity.readAsBytes(), allowMalformed: true)));
       archive.addFile(ArchiveFile(p.basename(entity.path), bytes.length, bytes));
     }
   }
@@ -101,20 +109,76 @@ class _DataSettingsPageState extends ConsumerState<DataSettingsPage> {
     }
   }
 
-  Future<void> _backup() => _run(() async {
+  Future<void> _encrypted() async {
+    final pass = await promptText(context, title: "加密备份（密码无法找回）", hint: "至少 8 位密码", obscure: true);
+    if (pass == null || !mounted) return;
+    if (pass.length < 8) {
+      showMessage(context, "请至少输入 8 位");
+      return;
+    }
+    final repeat = await promptText(context, title: "确认密码", hint: "再输入一次", obscure: true);
+    if (!mounted || repeat == null) return;
+    if (repeat != pass) {
+      showMessage(context, "两次密码不一致");
+      return;
+    }
+    await _backup(pass);
+  }
+
+  Future<void> _backup([String? password]) => _run(() async {
     final file = await ref.read(backupServiceProvider).createBackup();
+    final encrypted = File('${file.path}.hako');
     try {
+      if (password != null) {
+        await ref.read(backupServiceProvider).checkSpace(await file.length());
+        await transformBackup(file, encrypted, password, decrypt: false);
+      }
       final where = await exportFile(
         ref.read(systemBridgeProvider),
         ref.read(appPathsProvider),
-        file,
-        mimeType: 'application/zip',
+        password == null ? file : encrypted,
+        mimeType: password == null ? 'application/zip' : 'application/octet-stream',
       );
       if (where != null && mounted) showMessage(context, '备份已保存：$where');
     } finally {
+      if (password != null && await encrypted.exists()) await encrypted.delete();
       if (await file.exists()) await file.delete();
     }
   });
+
+  Future<void> _sync() async {
+    final path = await promptText(context, title: 'WebDAV 同步文件', hint: 'https://dav.example.com/hako.json');
+    if (path == null || !mounted) return;
+    final user = await promptText(context, title: 'WebDAV 用户名');
+    if (user == null || !mounted) return;
+    final password = await promptText(context, title: 'WebDAV 应用密码', obscure: true);
+    if (password == null || !mounted) return;
+    if (!await confirm(
+          context,
+          title: '同步到 ${Uri.tryParse(path)?.host ?? ""}？',
+          message: '收藏合并，进度按时间更新。云端 JSON 含作品名称和历史，未加密。不上传小说正文或登录信息，不同步删除操作。',
+          action: '同步',
+        ) ||
+        !mounted) {
+      return;
+    }
+    await _run(() async {
+      try {
+        final n = await syncDav(ref.read(appDbProvider), Uri.parse(path), user, password);
+        if (!mounted) return;
+        ref.invalidate(watchListProvider);
+        ref.invalidate(novelHistoryProvider);
+        ref.invalidate(savedBooksProvider);
+        showMessage(context, '同步完成，共 $n 条记录');
+      } on HttpException catch (e) {
+        if (mounted) showMessage(context, e.message);
+      } on FormatException catch (e) {
+        if (mounted) showMessage(context, e.message.startsWith('服务器') ? e.message : '请检查同步地址和文件格式');
+      } catch (_) {
+        if (mounted) showMessage(context, '同步未完成，请检查网络、证书和同步文件');
+      }
+    });
+  }
 
   Future<void> _restore() async {
     File? file;
@@ -154,9 +218,7 @@ class _DataSettingsPageState extends ConsumerState<DataSettingsPage> {
             ListTile(
               title: Text(backup.isLegacy ? '旧版数据库快照' : _time(backup.createdAt)),
               subtitle: Text(
-                backup.isLegacy
-                    ? '${_time(backup.createdAt)} · ${humanBytes(backup.size)}'
-                    : humanBytes(backup.size),
+                backup.isLegacy ? '${_time(backup.createdAt)} · ${humanBytes(backup.size)}' : humanBytes(backup.size),
               ),
               onTap: () => Navigator.pop(context, backup),
             ),
@@ -172,16 +234,63 @@ class _DataSettingsPageState extends ConsumerState<DataSettingsPage> {
   }
 
   Future<void> _restoreZip(File file, {DateTime? createdAt}) async {
-    final ok = await confirm(
-      context,
-      title: createdAt == null ? '从备份恢复？' : '恢复 ${_time(createdAt)} 的备份？',
-      message: '设置和源文件会立即写入。书架、进度、历史和追踪记录会在下次启动时替换，当前数据库会留一份 .bak。',
-      action: '恢复',
-      destructive: true,
+    final parts = RestorePart.values.toSet();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (_, refresh) => AlertDialog(
+          title: Text(createdAt == null ? '从备份恢复？' : '恢复 ${_time(createdAt)} 的备份？'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final part in RestorePart.values)
+                  CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    value: parts.contains(part),
+                    title: Text(['设置', '源文件', '书架、进度、历史和追踪记录'][part.index]),
+                    onChanged: (v) => refresh(() {
+                      if (v == true) {
+                        parts.add(part);
+                      } else {
+                        parts.remove(part);
+                      }
+                    }),
+                  ),
+                const Text('设置和源文件立即写入，数据库将在下次启动时替换并保留旧副本。仅恢复可信的备份。'),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('取消')),
+            FilledButton(onPressed: parts.isEmpty ? null : () => Navigator.pop(ctx, true), child: const Text('恢复')),
+          ],
+        ),
+      ),
     );
-    if (!ok || !mounted) return;
+    if (ok != true || !mounted) return;
     await _run(() async {
-      await ref.read(backupServiceProvider).restore(await file.readAsBytes());
+      final service = ref.read(backupServiceProvider);
+      if (await encryptedBackup(file)) {
+        if (!mounted) return;
+        final password = await promptText(context, title: '解密备份', hint: '备份密码', obscure: true);
+        if (password == null) return;
+        await service.checkSpace(await file.length());
+        final work = await service.paths.support.createTemp('decrypt-');
+        try {
+          final zip = File(p.join(work.path, 'backup.zip'));
+          await transformBackup(file, zip, password, decrypt: true);
+          await service.restoreFile(zip, parts: parts);
+        } finally {
+          await work.delete(recursive: true);
+        }
+      } else {
+        await service.restoreFile(file, parts: parts);
+      }
+      if (!parts.contains(RestorePart.database)) {
+        if (mounted) showMessage(context, '已恢复所选内容');
+        return;
+      }
       if (mounted) {
         await showErrorDialog(context, '备份已读入', '请完全关闭并重新打开次元匣，书架等数据会在启动时换成备份里的内容。');
       }
@@ -297,7 +406,20 @@ class _DataSettingsPageState extends ConsumerState<DataSettingsPage> {
                     ref.read(settingsProvider.notifier).update((s) => s.copyWith(imageCacheLimitMB: value.round())),
               ),
             ),
+            ListTile(
+              leading: const Icon(Icons.sync),
+              title: const Text('WebDAV 手动同步'),
+              subtitle: const Text('收藏、阅读进度和追番记录 · 不保存密码'),
+              onTap: _sync,
+            ),
+            ListTile(
+              leading: const Icon(Icons.lock_outline),
+              title: const Text('加密备份'),
+              subtitle: const Text('使用密码保护手动导出的备份'),
+              onTap: _encrypted,
+            ),
             for (final (key, icon, title) in const <(String, IconData, String)>[
+              ('novels', Icons.book_outlined, '清除小说离线缓存'),
               ('bangumi', Icons.reviews_outlined, '清除评分和短评缓存'),
               ('picked', Icons.folder_delete_outlined, '清除导入临时文件'),
             ])

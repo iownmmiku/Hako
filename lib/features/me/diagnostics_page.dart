@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -61,15 +62,40 @@ class _DiagnosticsPageState extends ConsumerState<DiagnosticsPage> {
         title: const Text('诊断'),
         actions: <Widget>[
           IconButton(
-            tooltip: '导出日志',
-            onPressed: _export,
-            icon: const Icon(Icons.ios_share),
+            tooltip: '最近一次异常',
+            icon: const Icon(Icons.warning_amber),
+            onPressed: () async {
+              final file = File('${ref.read(appPathsProvider).logs.path}/last-crash.txt');
+              String message;
+              try {
+                message = redactLog(await file.readAsString());
+              } on FileSystemException catch (_) {
+                message = '暂无异常记录';
+              }
+              if (!context.mounted) return;
+              await showDialog<void>(
+                context: context,
+                builder: (ctx) => AlertDialog(
+                  title: const Text('最近一次异常'),
+                  content: SingleChildScrollView(child: SelectableText(message)),
+                  actions: [
+                    TextButton(
+                      onPressed: () async {
+                        if (await file.exists()) await file.delete();
+                        if (ctx.mounted) Navigator.pop(ctx);
+                      },
+                      child: const Text('删除'),
+                    ),
+                    TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('关闭')),
+                  ],
+                ),
+              );
+            },
           ),
+          IconButton(tooltip: '导出日志', onPressed: _export, icon: const Icon(Icons.ios_share)),
           IconButton(
             tooltip: '清空日志',
-            onPressed: entries.isEmpty
-                ? null
-                : () => setState(logger.clear),
+            onPressed: entries.isEmpty ? null : () => setState(logger.clear),
             icon: const Icon(Icons.delete_outline),
           ),
         ],
@@ -78,16 +104,11 @@ class _DiagnosticsPageState extends ConsumerState<DiagnosticsPage> {
           ? Center(
               child: Text(
                 '暂无日志',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
+                style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
               ),
             )
           : ListView.builder(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 12,
-                vertical: 8,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               itemCount: entries.length,
               itemBuilder: (context, index) {
                 final entry = entries[index];

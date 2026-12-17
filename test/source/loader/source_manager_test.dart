@@ -224,4 +224,42 @@ void main() {
     expect(Directory('${dir.path}/third').existsSync(), false);
     expect(await db.sourceKvDao.read('third', 'settings:x'), isNull);
   });
+
+  test('更新失败不改脚本，手动回退保留开关和设置，重启不会重新覆盖', () async {
+    assets['assets/sources/dm5/manifest.json'] = _manifest('dm5', '0.1.0');
+    await manager.installBuiltins();
+    final original = await manager.readScript('dm5');
+    await manager.setEnabled('dm5', false);
+    await db.sourceKvDao.write('dm5', 'settings:demo', 'keep');
+    await db.customStatement(
+      "CREATE TRIGGER rejectUpdate BEFORE UPDATE ON installed_sources BEGIN SELECT RAISE(ABORT,'fail'); END",
+    );
+    await expectLater(
+      manager.installZip(_zip({'manifest.json': _manifest('dm5', '0.1.1'), 'main.js': 'new'})),
+      throwsA(anything),
+    );
+    expect(await manager.readScript('dm5'), original);
+    expect((await manager.find('dm5'))!.version, '0.1.0');
+    await db.customStatement('DROP TRIGGER rejectUpdate');
+    assets.clear();
+    await manager.installBuiltins();
+    expect(await manager.previousVersion('dm5'), '0.1.0');
+    await manager.rollback('dm5', '0.1.0');
+    await manager.installBuiltins();
+    final row = (await manager.find('dm5'))!;
+    expect(row.version, '0.1.0');
+    expect(row.enabled, isFalse);
+    expect(row.isBuiltin, isTrue);
+    expect(await db.sourceKvDao.read('dm5', 'settings:demo'), 'keep');
+  });
+  test('目录已切换但数据库未提交，重启找回原脚本', () async {
+    await manager.installZip(_zip({'manifest.json': _manifest('demo', '1.0.0'), 'main.js': 'old'}));
+    final target = Directory('${dir.path}/demo');
+    await target.rename('${dir.path}/.versions/demo/old');
+    await target.create();
+    await File('${target.path}/main.js').writeAsString('new');
+    await File('${target.path}/manifest.json').writeAsString(_manifest('demo', '2.0.0'));
+    await manager.installBuiltins();
+    expect(await manager.readScript('demo'), 'old');
+  });
 }

@@ -155,6 +155,34 @@ void main() {
     });
   });
 
+  testWidgets('本地写入失败不确认事件，重试落库后才确认同一集和时间', (tester) async {
+    final (h, _, ref) = await host(tester);
+    final acknowledgements = <Object?>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(_channel, (call) async {
+      if (call.method == 'ackWatchEvent') {
+        acknowledgements.add(call.arguments);
+        return null;
+      }
+      expect(call.method, 'pendingWatchEvents');
+      return [
+        {'subjectId': '42', 'title': '测试番', 'episode': 7, 'time': 1000},
+      ];
+    });
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(_channel, null));
+    await tester.runAsync(() async {
+      await h.db.sourceKvDao.write('_media', 'watch:42', 'bad data');
+      await expectLater(consumeWatchEvents(ref), throwsFormatException);
+      expect(acknowledgements, isEmpty);
+      await h.db.sourceKvDao.remove('_media', 'watch:42');
+      await consumeWatchEvents(ref);
+      expect((await _watch(h, '42'))?['progress'], 7);
+      expect(acknowledgements, [
+        {'subjectId': '42', 'episode': 7, 'time': 1000},
+      ]);
+    });
+    await close(tester, h);
+  });
+
   group('播放器分集记录', () {
     Future<Harness> listen(
       WidgetTester tester,
@@ -166,7 +194,12 @@ void main() {
       if (seed != null) await tester.runAsync(() => seed(h));
       var call = 0;
       tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(_channel, (message) async {
-        expect(message.method, 'takeWatchEvents');
+        if (message.method == 'ackWatchEvent') {
+          final args = message.arguments as Map;
+          expect(await _watch(h, args['subjectId'] as String), isNotNull);
+          return null;
+        }
+        expect(message.method, 'pendingWatchEvents');
         return call < batches.length ? batches[call++] : const <Object>[];
       });
       addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(_channel, null));
