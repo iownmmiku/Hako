@@ -13,6 +13,39 @@
       "minAppVersion": "0.1.0"
     },
     {
+      "id": "comicdays",
+      "name": "Comic Days",
+      "version": "0.1.0",
+      "url": "comicdays-0.1.0.zip",
+      "sha256": "15dc79397326a8cf11703c88205f4c25b09dcf3a02f3bdbac4c85951443aedd9",
+      "description": "講談社的官方日文漫画站（コミックDAYS），连载和投稿作品的公开话目录；网页上的图片做了打乱保护，点章节用浏览器到官网看。",
+      "author": "Hako",
+      "lang": "ja",
+      "minAppVersion": "0.1.0"
+    },
+    {
+      "id": "comicfury",
+      "name": "ComicFury",
+      "version": "0.1.0",
+      "url": "comicfury-0.1.0.zip",
+      "sha256": "7b3bdf70958edbc852fea28339d7d1ef8abd91f0bd2bfe522fe7a079fe17b407",
+      "description": "免费网漫托管站，作者自己上传的原创漫画，按单页发布，全部能免费看，国内可直连。",
+      "author": "Hako",
+      "lang": "en",
+      "minAppVersion": "0.1.0"
+    },
+    {
+      "id": "comicwalker",
+      "name": "カドコミ",
+      "version": "0.1.0",
+      "url": "comicwalker-0.1.0.zip",
+      "sha256": "2d60ca06cbd389e467078505c8c4055991e6829c8f6d0cca468ca9eafb6d601e",
+      "description": "KADOKAWA 的官方日文漫画站（カドコミ / Comic Walker）的作品和目录，用官网网页的公开接口；网页上的图片有防复制保护，点章节用浏览器到官网看。",
+      "author": "Hako",
+      "lang": "ja",
+      "minAppVersion": "0.1.0"
+    },
+    {
       "id": "dm5",
       "name": "动漫屋",
       "version": "0.1.1",
@@ -46,6 +79,28 @@
       "minAppVersion": "0.1.0"
     },
     {
+      "id": "ganganonline",
+      "name": "GanGan Online",
+      "version": "0.1.0",
+      "url": "ganganonline-0.1.0.zip",
+      "sha256": "528c84696791725c0add18251c8870dfc24368b833d5118209423d2d04e5c145",
+      "description": "史克威尔艾尼克斯的官方日文漫画站，提供网页上免费公开的章节。公开章节按期更换，过期后只能在官方 App 看。",
+      "author": "Hako",
+      "lang": "ja",
+      "minAppVersion": "0.1.0"
+    },
+    {
+      "id": "kanman",
+      "name": "看漫画",
+      "version": "0.1.0",
+      "url": "kanman-0.1.0.zip",
+      "sha256": "8f533a9e47d14f7d8430a48181a61a68a459d3d0e1734de4244e74a033894979",
+      "description": "看漫画官方网页版，知音漫客的作品也在这里阅读，国内可直连。只提供免费章节，付费章节会标出来。",
+      "author": "Hako",
+      "lang": "zh",
+      "minAppVersion": "0.1.0"
+    },
+    {
       "id": "kkk",
       "name": "极速漫画",
       "version": "0.1.1",
@@ -65,6 +120,28 @@
       "description": "连接你自己搭的 Komga 漫画服务器。在源设置里填服务器地址和 Komga 账号后即可浏览、搜索和阅读。",
       "author": "Hako",
       "lang": "multi",
+      "minAppVersion": "0.1.0"
+    },
+    {
+      "id": "kuaikan",
+      "name": "快看漫画",
+      "version": "0.1.0",
+      "url": "kuaikan-0.1.0.zip",
+      "sha256": "458cb58d21df0e2d1a991b445394c1b5cbfc3e7cba5fd1a08cf34e4e805a8dee",
+      "description": "快看漫画官方网页版，正版国漫和条漫，国内可直连。免费章节不用登录，付费章节会标出来，需要到官方 App 看。",
+      "author": "Hako",
+      "lang": "zh",
+      "minAppVersion": "0.1.0"
+    },
+    {
+      "id": "kuragebunch",
+      "name": "くらげバンチ",
+      "version": "0.1.0",
+      "url": "kuragebunch-0.1.0.zip",
+      "sha256": "bb08bb801c6fd58b4cef1e8df8d844548d3ced8084698674e95f2629edc60582",
+      "description": "新潮社的官方日文漫画站（くらげバンチ），连载作品的公开话目录；网页上的图片做了打乱保护，点章节用浏览器到官网看。",
+      "author": "Hako",
+      "lang": "ja",
       "minAppVersion": "0.1.0"
     },
     {
@@ -100,6 +177,61 @@
       "lang": "zh",
       "minAppVersion": "0.1.0",
       "nsfw": true
+    },
+    {
+      "id": "mkzhan",
+      "name": "漫客栈",
+      "version": "0.1.0",
+      "url": "mkzhan-0.1.0.zip",
+      "sha256": "bd9dfbf4325957cf50b6760a7bfc5cbb9379aa51c559c83d70a9f163d7d1a4ea",
+      "description": "漫客栈官方网页版，正版国漫，国内可直连。免费章节不用登录，付费章节会标出来，需要到官网看。",
+      "author": "Hako",
+      "lang": "zh",
+      "minAppVersion": "0.1.0"
+    },
+    {
+      "id": "shonenjumpplus",
+      "name": "少年ジャンプ＋",
+      "version": "0.1.0",
+      "url": "shonenjumpplus-0.1.0.zip",
+      "sha256": "f79d77543414a31054873a40b8b5665eab1a071ca4a2610b318d955335d3db5d",
+      "description": "集英社的官方日文漫画站（少年ジャンプ＋）的作品和目录；网页上的图片做了打乱保护，点章节用浏览器到官网看。",
+      "author": "Hako",
+      "lang": "ja",
+      "minAppVersion": "0.1.0"
+    },
+    {
+      "id": "sundaywebry",
+      "name": "Sunday Webry",
+      "version": "0.1.0",
+      "url": "sundaywebry-0.1.0.zip",
+      "sha256": "6f1d23fac2f1187384763f5a668e4efb0057ee46b41854e6ab2e74f269508e3b",
+      "description": "小学館的官方日文漫画站（サンデーうぇぶり），週刊少年サンデー等三誌的作品和公开话目录；网页上的图片做了打乱保护，点章节用浏览器到官网看。",
+      "author": "Hako",
+      "lang": "ja",
+      "minAppVersion": "0.1.0"
+    },
+    {
+      "id": "tapas",
+      "name": "Tapas",
+      "version": "0.1.0",
+      "url": "tapas-0.1.0.zip",
+      "sha256": "1c1568a46f4d59df37ff852364877e1b4706e95ccb6a7c92f921aab55639495f",
+      "description": "英文条漫和网漫平台，大量作者直接发布的免费作品。免费章节不用登录，锁定和提前看的章节会标出来。",
+      "author": "Hako",
+      "lang": "en",
+      "minAppVersion": "0.1.0"
+    },
+    {
+      "id": "theduck",
+      "name": "The Duck",
+      "version": "0.1.0",
+      "url": "theduck-0.1.0.zip",
+      "sha256": "9d9c84b20573d3d9c9ef88f9b2aa0f615b5d7da8058f222320e81a903a3aa67d",
+      "description": "英文独立漫画社区，作品由作者自己发布，全部免费。只列出全年龄和青少年分级的作品。",
+      "author": "Hako",
+      "lang": "en",
+      "minAppVersion": "0.1.0"
     },
     {
       "id": "weebcentral",

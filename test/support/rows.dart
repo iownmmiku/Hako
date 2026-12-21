@@ -55,6 +55,7 @@ Chapter chapterRow(
   String downloadState = 'none',
   String? language,
   String? scanlator,
+  String? externalUrl,
 }) {
   return Chapter(
     id: '$comicKey/$chapterId',
@@ -68,6 +69,7 @@ Chapter chapterRow(
     bookmarked: bookmarked,
     downloadState: downloadState,
     language: language,
+    externalUrl: externalUrl,
     scanlator: scanlator,
   );
 }

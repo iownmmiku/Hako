@@ -18,6 +18,7 @@ import '../../core/platform/system_bridge.dart';
 import '../../core/storage/settings_store.dart';
 import '../../source/api/manga_source.dart';
 import '../../source/providers.dart';
+import '../comic/chapter_logic.dart';
 
 /// 下载任务的状态（存在 download_tasks.state 里）。
 abstract final class DownloadState {
@@ -117,6 +118,8 @@ class DownloadService {
     final now = DateTime.now();
     for (final chapter in chapters) {
       if (chapter.downloadState == 'downloaded') continue;
+      // 只能在官网看的章节没有图可下。
+      if (officialChapterUrl(chapter) != null) continue;
       if (await _task(chapter.id) != null) continue;
       await db.into(db.downloadTasks).insert(
         DownloadTasksCompanion.insert(

@@ -199,6 +199,7 @@ void main() {
           expect(await _watch(h, args['subjectId'] as String), isNotNull);
           return null;
         }
+        if (const <String>['takeOpenSubject', 'setReminders'].contains(message.method)) return null;
         expect(message.method, 'pendingWatchEvents');
         return call < batches.length ? batches[call++] : const <Object>[];
       });

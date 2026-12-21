@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -228,6 +229,8 @@ class TrackingSettingsPage extends ConsumerWidget {
             value: settings.autoSyncTracking,
             onChanged: (value) => ref.read(settingsProvider.notifier).update((s) => s.copyWith(autoSyncTracking: value)),
           ),
+          // 追番提醒靠安卓的定时通知，电脑版没有。
+          if (defaultTargetPlatform == TargetPlatform.android) const _AnimeReminderTile(),
           const _Header('追踪源'),
           ...trackers.when(
             loading: () => const <Widget>[ListTile(title: Text('正在加载…'))],
@@ -254,6 +257,73 @@ class TrackingSettingsPage extends ConsumerWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _AnimeReminderTile extends ConsumerStatefulWidget {
+  const _AnimeReminderTile();
+
+  @override
+  ConsumerState<_AnimeReminderTile> createState() => _AnimeReminderTileState();
+}
+
+class _AnimeReminderTileState extends ConsumerState<_AnimeReminderTile> with WidgetsBindingObserver {
+  /// 系统是否允许通知；还没查到时为 null。
+  bool? _allowed;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _check();
+  }
+
+  // 用户可能刚从系统设置里改完权限回来。
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _check();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  Future<void> _check() async {
+    final allowed = await ref.read(systemBridgeProvider).notificationsAllowed();
+    if (mounted) setState(() => _allowed = allowed);
+  }
+
+  Future<void> _set(bool on) async {
+    await ref.read(settingsProvider.notifier).update((s) => s.copyWith(animeReminder: on));
+    if (!on || !mounted) return;
+    final allowed = await ref.read(systemBridgeProvider).requestNotifications();
+    if (mounted) setState(() => _allowed = allowed);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final on = ref.watch(settingsProvider.select((s) => s.animeReminder));
+    final blocked = on && _allowed == false;
+    return Column(
+      children: <Widget>[
+        SwitchListTile(
+          title: const Text('追番更新提醒'),
+          subtitle: const Text('追着的番到播出时间时弹系统通知。时间和集数按放送表推算，停播时会不准'),
+          value: on,
+          onChanged: _set,
+        ),
+        if (blocked)
+          ListTile(
+            leading: Icon(Icons.notifications_off_outlined, color: Theme.of(context).colorScheme.error),
+            title: const Text('系统没有允许次元匣发通知'),
+            subtitle: const Text('点这里去系统设置里打开'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => ref.read(systemBridgeProvider).openNotificationSettings(),
+          ),
+      ],
     );
   }
 }

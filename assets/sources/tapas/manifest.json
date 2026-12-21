@@ -1,0 +1,14 @@
+{
+  "id": "tapas",
+  "name": "Tapas",
+  "version": "0.1.0",
+  "minAppVersion": "0.1.0",
+  "author": "Hako",
+  "lang": "en",
+  "description": "英文条漫和网漫平台，大量作者直接发布的免费作品。免费章节不用登录，锁定和提前看的章节会标出来。",
+  "website": "https://tapas.io",
+  "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
+  "nsfw": false,
+  "capabilities": ["explore", "search", "read"],
+  "rateLimit": 3
+}

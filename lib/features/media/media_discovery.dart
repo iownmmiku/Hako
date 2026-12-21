@@ -210,7 +210,7 @@ class _DiscoveryState extends ConsumerState<MediaDiscovery> with AutomaticKeepAl
                       builder: (ctx) => AlertDialog(
                         title: const Text('番剧库'),
                         content: const Text(
-                          '改编自 Botao 和社区贡献的 bangumi-data 0.3.240 离线快照。已合并条目并筛选播放平台，链接可能随版权变动。实时信息见 Bangumi。',
+                          '改编自 Botao 和社区贡献的 bangumi-data 0.3.240 离线快照，每日放送的播出时刻也来自这里，联网后会更新。已合并条目并筛选播放平台，链接可能随版权变动。实时信息见 Bangumi。',
                         ),
                         actions: [
                           TextButton(

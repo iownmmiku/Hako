@@ -1,0 +1,4 @@
+[
+  { "readable_product_id": "123456789012345", "title": "第1話 両面宿儺", "purchase_info": { "can_read": true } },
+  { "readable_product_id": "123456789012346", "title": "第2話 秘密", "purchase_info": { "can_read": false } }
+]

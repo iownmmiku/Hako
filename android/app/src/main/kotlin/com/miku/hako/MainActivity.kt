@@ -1,14 +1,18 @@
 package com.miku.hako
 
+import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.BitmapRegionDecoder
 import android.graphics.Rect
 import android.net.ConnectivityManager
 import android.net.Uri
+import android.os.Build
 import android.provider.OpenableColumns
+import android.provider.Settings
 import android.view.WindowManager
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -28,6 +32,7 @@ class MainActivity : FlutterActivity() {
     private var pendingPick: MethodChannel.Result? = null
     private var pendingSave: MethodChannel.Result? = null
     private var pendingSavePath: String? = null
+    private var pendingNotify: MethodChannel.Result? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -68,6 +73,14 @@ class MainActivity : FlutterActivity() {
                             requireNotNull(call.argument<Number>("time")).toLong())
                         result.success(null)
                     }
+                    "setReminders" -> {
+                        AnimeReminders.replace(applicationContext, call.argument<List<Map<String, Any>>>("items").orEmpty())
+                        result.success(null)
+                    }
+                    "notificationsAllowed" -> result.success(AnimeReminders.allowed(this))
+                    "requestNotifications" -> requestNotifications(result)
+                    "openNotificationSettings" -> result.success(openNotificationSettings())
+                    "takeOpenSubject" -> result.success(takeOpenSubject())
                     "openUrl" -> result.success(openUrl(call.argument<String>("url")))
                     "pickFile" -> pickFile(call, result)
                     "readImageRegion" -> io.execute {
@@ -81,6 +94,49 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    /// Android 13 起要向用户申请；更早的版本默认允许，用户可以在系统设置里关掉。
+    private fun requestNotifications(result: MethodChannel.Result) {
+        if (AnimeReminders.allowed(this) || Build.VERSION.SDK_INT < 33 ||
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        ) {
+            result.success(AnimeReminders.allowed(this))
+            return
+        }
+        pendingNotify?.success(false)
+        pendingNotify = result
+        requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQUEST_NOTIFY)
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != REQUEST_NOTIFY) return
+        pendingNotify?.success(AnimeReminders.allowed(this))
+        pendingNotify = null
+    }
+
+    private fun openNotificationSettings(): Boolean {
+        val intent = if (Build.VERSION.SDK_INT >= 26) {
+            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+        } else {
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))
+        }
+        return runCatching { startActivity(intent); true }.getOrDefault(false)
+    }
+
+    /// 从追番提醒点进来时带的条目，取走就清掉，从最近任务回来也不再重复打开。
+    private fun takeOpenSubject(): Map<String, String>? {
+        val subject = intent?.getStringExtra(AnimeReminders.EXTRA_SUBJECT) ?: return null
+        val title = intent.getStringExtra(AnimeReminders.EXTRA_TITLE).orEmpty()
+        intent.removeExtra(AnimeReminders.EXTRA_SUBJECT)
+        val replayed = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        return if (replayed) null else mapOf("id" to subject, "title" to title)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
     }
 
     /// 只解码所需的行。解码、缩放和大块数据回传都在后台串行执行。
@@ -272,6 +328,7 @@ class MainActivity : FlutterActivity() {
     companion object {
         private const val REQUEST_PICK = 4101
         private const val REQUEST_SAVE = 4102
+        private const val REQUEST_NOTIFY = 4103
         private val SNIFF_KEYS = setOf("matchVideo", "matchNested", "userAgent", "cookies")
     }
 }

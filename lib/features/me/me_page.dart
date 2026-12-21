@@ -49,7 +49,7 @@ class MePage extends ConsumerWidget {
           entry(Icons.palette_outlined, '外观', AppRoutes.appearance, subtitle: '主题模式、动态取色、主题色、成人内容'),
           entry(Icons.collections_bookmark_outlined, '书架', AppRoutes.librarySettings, subtitle: '显示方式、检查更新'),
           entry(Icons.chrome_reader_mode_outlined, '阅读器', AppRoutes.readerSettings, subtitle: '阅读模式、点击区域、滤镜'),
-          entry(Icons.sync_outlined, '追踪', AppRoutes.trackingSettings, subtitle: 'Bangumi 等进度同步'),
+          entry(Icons.sync_outlined, '追踪', AppRoutes.trackingSettings, subtitle: 'Bangumi 等进度同步、追番更新提醒'),
           entry(Icons.public, '网络', AppRoutes.networkSettings, subtitle: '代理、超时'),
           entry(Icons.storage_outlined, '数据', AppRoutes.dataSettings, subtitle: '备份与恢复、缓存'),
           const _SectionHeader('关于'),

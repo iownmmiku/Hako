@@ -76,9 +76,11 @@ Hako 保持 SDK v1 的调用方式。脚本仍用 `registerSource` 注册，`thi
 
 通过 `this.config` 读取设置，通过 `await this.saveData(key, value)` 和 `await this.loadData(key)` 保存和读取本源数据。不要将账号信息写入日志。
 
+只能在官网看的章节（付费、提前看、App 限定）给 `Chapter` 加 `externalUrl`，应用会打开这个网址，不会调用 `loadPages`。
+
 封面和阅读图片由应用直接下载，不经过脚本。图片需要鉴权时，调用 `await this.setImageHeaders(prefix, headers)`：地址以 `prefix` 开头的图片请求都会带上这些请求头，传空对象取消。退出登录时应用会清掉登记的请求头。`loadPages` 返回的图片也可以在每页的 `headers` 里单独带请求头。
 
-可参考的内置源：`mangadex`（分页、图片地址刷新）、`zaimanhua`（分类、排行、带签名的图片）、`dongmanmanhua`（纯 HTML 解析、目录翻页、图片只取正文图）、`dm5`（固定电脑版 UA、图片带 cid/key 且要给这一话登记 Referer）、`kkk`（话页签名换图：先取 DM5_VIEWSIGN 再调 `chapterfun.ashx`，响应是 packer，源里自带解包）、`weebcentral`（HTML 列表、超长目录、取图接口分页）、`flamecomics`（JSON 作品表、`__NEXT_DATA__` 里的全量目录、JSON-LD 兜底）、`manwaba`（POST 列表、可改域名）、`komga` 和 `lanraragi`（自建服务器登录、图片鉴权）、`bangumi`（追踪）。它们都在 `assets/sources/` 下。
+可参考的内置源：`mangadex`（分页、图片地址刷新）、`zaimanhua`（分类、排行、带签名的图片）、`dongmanmanhua`（纯 HTML 解析、目录翻页、图片只取正文图）、`dm5`（固定电脑版 UA、图片带 cid/key 且要给这一话登记 Referer）、`kkk`（话页签名换图：先取 DM5_VIEWSIGN 再调 `chapterfun.ashx`，响应是 packer，源里自带解包）、`weebcentral`（HTML 列表、超长目录、取图接口分页）、`flamecomics`（JSON 作品表、`__NEXT_DATA__` 里的全量目录、JSON-LD 兜底）、`manwaba`（POST 列表、可改域名）、`kuaikan`（按字面量解析 `__NUXT__`，不执行网页脚本）、`mkzhan` 和 `kanman`（JSON 接口、付费章节用 `externalUrl` 指向官网）、`tapas`（按总数并行取目录）、`ganganonline`（`__NEXT_DATA__`、本地搜索）、`theduck`（多页合成一话，用 `resolvePage` 翻到才取图）、`komga` 和 `lanraragi`（自建服务器登录、图片鉴权）、`bangumi`（追踪）。它们都在 `assets/sources/` 下。
 
 图片要鉴权时用 `this.setImageHeaders(prefix, headers)` 登记；`dm5` 就是靠它在每次 `loadPages` 里登记当话的 `Referer`，否则图片 CDN 返回 500。
 

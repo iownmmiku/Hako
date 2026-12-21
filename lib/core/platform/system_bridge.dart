@@ -5,11 +5,12 @@ import 'package:flutter/services.dart';
 
 typedef WatchEvent = ({String subjectId, String title, int episode, int time});
 
-/// 和 Android 原生代码（MainActivity.kt）打交道的几件小事：选文件、存文件、打开网页、
-/// 屏幕常亮、判断是否 Wi-Fi。
+/// 和原生代码打交道的几件小事：选文件、存文件、打开网页、屏幕常亮、判断是否 Wi-Fi。
+/// 安卓上由 MainActivity.kt 实现；Windows 上由 windows/runner/system_channel.cpp 实现其中
+/// 桌面能做的部分（打开链接和视频、文件对话框、系统代理、剩余空间、亮屏、朗读）。
 ///
 /// 这些能力都很小，直接写在应用自己的通道里，省得为每一项引入一个插件。
-/// 在没有实现的平台上（桌面、测试）调用不会抛异常，而是返回“做不到”。
+/// 在没有实现的平台或方法上（其他桌面系统、测试）调用不会抛异常，而是返回“做不到”。
 class SystemBridge {
   const SystemBridge([this._channel = const MethodChannel('hako/system')]);
 
@@ -29,7 +30,7 @@ class SystemBridge {
     }
   }
 
-  /// 让用户选一个文件，复制到应用的缓存目录后返回它。用户取消时返回 null。
+  /// 让用户选一个文件并返回它（安卓上先复制到应用的缓存目录）。用户取消时返回 null。
   /// [mimeTypes] 例如 `['application/zip']`；不给表示任意类型。
   Future<File?> pickFile({List<String> mimeTypes = const <String>[]}) async {
     final path = await _invoke<String>('pickFile', <String, Object?>{'mimeTypes': mimeTypes});
@@ -96,6 +97,36 @@ class SystemBridge {
     'time': event.time,
   });
 
+  /// 替换系统里定时的追番提醒，空列表表示全部取消。
+  Future<void> setReminders(List<({String id, String name, String title, String text, DateTime at})> reminders) =>
+      _invoke<void>('setReminders', <String, Object>{
+        'items': <Map<String, Object>>[
+          for (final r in reminders)
+            <String, Object>{
+              'id': r.id,
+              'name': r.name,
+              'title': r.title,
+              'text': r.text,
+              'at': r.at.millisecondsSinceEpoch,
+            },
+        ],
+      });
+
+  /// 申请通知权限，已经有了就直接返回 true。
+  Future<bool> requestNotifications() async => await _invoke<bool>('requestNotifications') ?? false;
+
+  Future<bool> notificationsAllowed() async => await _invoke<bool>('notificationsAllowed') ?? false;
+
+  /// 打开系统里次元匣的通知设置。
+  Future<void> openNotificationSettings() => _invoke<void>('openNotificationSettings');
+
+  /// 从追番提醒点进来时对应的 Bangumi 条目，只返回一次。
+  Future<({String id, String title})?> takeOpenSubject() async =>
+      switch (await _invoke<Map<Object?, Object?>>('takeOpenSubject')) {
+        {'id': final String id, 'title': final String title} => (id: id, title: title),
+        _ => null,
+      };
+
   /// 用系统浏览器打开网址。
   Future<bool> openUrl(String url) async => await _invoke<bool>('openUrl', <String, Object?>{'url': url}) ?? false;
 
@@ -105,6 +136,9 @@ class SystemBridge {
   /// 当前网络是否是不计流量的网络（Wi-Fi、有线）。拿不到时返回 null，调用方按“允许”处理。
   Future<bool?> isUnmeteredNetwork() => _invoke<bool>('isUnmetered');
 
-  /// 这个功能在当前平台上可用吗（桌面和测试里不可用）。
+  /// 安卓独有的原生功能（分块解码大图等）在当前平台上可用吗（桌面和测试里不可用）。
   static bool get supported => Platform.isAndroid;
+
+  /// 能弹系统的选文件和另存为对话框吗。安卓和 Windows 可以，其他平台让用户手填路径。
+  static bool get fileDialogs => Platform.isAndroid || Platform.isWindows;
 }

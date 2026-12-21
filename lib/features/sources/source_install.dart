@@ -41,10 +41,10 @@ Future<bool> installSourcePackage(
   return false;
 }
 
-/// 从本地文件安装：Android 上用系统文件选择器，其他平台手填路径。
+/// 从本地文件安装：安卓和 Windows 上用系统文件选择器，其他平台手填路径。
 Future<void> installSourceFromFile(BuildContext context, WidgetRef ref) async {
   File? file;
-  if (SystemBridge.supported) {
+  if (SystemBridge.fileDialogs) {
     file = await ref.read(systemBridgeProvider).pickFile(mimeTypes: const <String>['application/zip', 'application/octet-stream']);
   } else {
     final path = await promptText(context, title: '源包路径', hint: r'例如 D:\sources\demo.zip');

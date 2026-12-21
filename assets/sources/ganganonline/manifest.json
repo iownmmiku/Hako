@@ -1,0 +1,13 @@
+{
+  "id": "ganganonline",
+  "name": "GanGan Online",
+  "version": "0.1.0",
+  "minAppVersion": "0.1.0",
+  "author": "Hako",
+  "lang": "ja",
+  "description": "史克威尔艾尼克斯的官方日文漫画站，提供网页上免费公开的章节。公开章节按期更换，过期后只能在官方 App 看。",
+  "website": "https://www.ganganonline.com",
+  "nsfw": false,
+  "capabilities": ["explore", "search", "read"],
+  "rateLimit": 3
+}

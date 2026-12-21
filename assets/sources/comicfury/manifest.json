@@ -1,0 +1,13 @@
+{
+  "id": "comicfury",
+  "name": "ComicFury",
+  "version": "0.1.0",
+  "minAppVersion": "0.1.0",
+  "author": "Hako",
+  "lang": "en",
+  "description": "免费网漫托管站，作者自己上传的原创漫画，按单页发布，全部能免费看，国内可直连。",
+  "website": "https://www.comicfury.com",
+  "nsfw": false,
+  "capabilities": ["explore", "search", "read"],
+  "rateLimit": 2
+}

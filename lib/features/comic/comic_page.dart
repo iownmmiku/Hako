@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
@@ -62,7 +64,18 @@ class _ComicPageState extends ConsumerState<ComicPage> {
   (String, String) get _remoteKey => (widget.sourceId, widget.comicId);
 
   void _openReader(Chapter chapter, {int? page}) {
+    final official = officialChapterUrl(chapter);
+    if (official != null) {
+      unawaited(_openOfficial(official));
+      return;
+    }
     context.push(AppRoutes.reader(widget.sourceId, widget.comicId, chapter.chapterId, page: page));
+  }
+
+  /// 付费、提前看等只能在官网看的章节，交给浏览器打开。
+  Future<void> _openOfficial(String url) async {
+    showMessage(context, '这一话要到官网看，正在打开浏览器');
+    if (!await ref.read(systemBridgeProvider).openUrl(url) && mounted) showMessage(context, '无法打开浏览器');
   }
 
   Future<void> _toggleFavorite(LibraryComic local) async {
@@ -96,7 +109,14 @@ class _ComicPageState extends ConsumerState<ComicPage> {
       case 'download':
         final comic = await dao.comic(_key);
         if (comic != null) await ref.read(downloadServiceProvider).enqueue(comic, chapters);
-        if (mounted) showMessage(context, '已加入下载队列');
+        final skipped = chapters.where((c) => officialChapterUrl(c) != null).length;
+        if (mounted) {
+          showMessage(context, switch (skipped) {
+            0 => '已加入下载队列',
+            _ when skipped == chapters.length => '这些章节只能到官网看，不能下载',
+            _ => '已加入下载队列，跳过 $skipped 话只能到官网看的章节',
+          });
+        }
       case 'delete':
         await ref.read(downloadServiceProvider).deleteChapters(chapters);
       case 'bookmark':
@@ -107,7 +127,9 @@ class _ComicPageState extends ConsumerState<ComicPage> {
 
   Future<void> _downloadMenu(String action, LibraryComic comic, List<Chapter> chapters) async {
     final service = ref.read(downloadServiceProvider);
-    final pending = chapters.where((c) => c.downloadState == 'none' || c.downloadState == 'error');
+    final pending = chapters.where(
+      (c) => (c.downloadState == 'none' || c.downloadState == 'error') && officialChapterUrl(c) == null,
+    );
     final targets = switch (action) {
       'unread' => pending.where((c) => c.readAt == null).toList(),
       'next5' => pending.where((c) => c.readAt == null).take(5).toList(),

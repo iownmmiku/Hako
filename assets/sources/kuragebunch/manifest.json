@@ -1,0 +1,13 @@
+{
+  "id": "kuragebunch",
+  "name": "くらげバンチ",
+  "version": "0.1.0",
+  "minAppVersion": "0.1.0",
+  "author": "Hako",
+  "lang": "ja",
+  "description": "新潮社的官方日文漫画站（くらげバンチ），连载作品的公开话目录；网页上的图片做了打乱保护，点章节用浏览器到官网看。",
+  "website": "https://kuragebunch.com",
+  "nsfw": false,
+  "capabilities": ["explore", "search", "read"],
+  "rateLimit": 3
+}

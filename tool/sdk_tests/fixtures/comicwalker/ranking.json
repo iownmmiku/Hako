@@ -1,0 +1,17 @@
+{
+  "total": 6767,
+  "result": [
+    {
+      "code": "KC_019661_S",
+      "id": "019f3bdc-96f7-7616-8d95-2927b688b577",
+      "thumbnail": "https://cdn.comic-walker.com/integration/cdpf/resources/019661/resized/a98a.jpg",
+      "title": "死にたがりの王女",
+      "catchCopy": "さようなら、私をいらないと捨てた祖国の皆様。",
+      "authors": [{ "name": "作画A", "role": "漫画" }, { "name": "原作B", "role": "原作" }],
+      "internal": { "labelNames": ["FLOS COMIC"] },
+      "labelInfo": { "code": "flos", "name": "FLOS COMIC" }
+    },
+    { "code": "KC_019661_S", "title": "死にたがりの王女（重复）" },
+    { "code": "", "title": "没有代码的条目" }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "work": {
+    "code": "KC_000393_S",
+    "thumbnail": "https://cdn.comic-walker.com/integration/cdpf/resources/000393/resized/c5d7.jpg",
+    "title": "ダンジョン飯",
+    "serializationStatus": "finished",
+    "genre": { "code": "0202", "name": "青年" },
+    "tags": [{ "name": "グルメ" }, { "name": "冒険" }, { "name": "グルメ" }],
+    "summary": "待ってろドラゴン、ステーキにしてやる！<br>ダンジョンの奥深くへ。",
+    "authors": [{ "name": "九井諒子", "role": "著者" }]
+  },
+  "firstEpisodes": {
+    "total": 3,
+    "result": [
+      {
+        "code": "KC_0003930000100011_E",
+        "title": "第1話",
+        "subTitle": "水炊き",
+        "updateDate": "2025-01-10T02:00:00Z",
+        "isActive": true,
+        "internal": { "episodeNo": 1 }
+      },
+      {
+        "code": "KC_0003930000600011_E",
+        "title": "第6話-1　動く鎧-1-",
+        "subTitle": "",
+        "updateDate": "2025-02-10T02:00:00Z",
+        "isActive": false,
+        "internal": { "episodeNo": 10 }
+      }
+    ]
+  },
+  "latestEpisodes": {
+    "total": 3,
+    "result": [
+      {
+        "code": "KC_0003930005800021_E",
+        "title": "第51話-2　ダンプリング -2-",
+        "subTitle": "",
+        "updateDate": "2025-12-10T02:00:00Z",
+        "isActive": false,
+        "internal": { "episodeNo": 108 }
+      },
+      {
+        "code": "KC_0003930000600011_E",
+        "title": "第6話-1　動く鎧-1-",
+        "subTitle": "",
+        "isActive": false,
+        "internal": { "episodeNo": 10 }
+      }
+    ]
+  }
+}

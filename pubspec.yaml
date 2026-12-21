@@ -1,7 +1,7 @@
 name: hako
 description: "Hako 次元匣：漫画、番剧、小说阅读与追番"
 publish_to: 'none'
-version: 0.1.4+5
+version: 0.1.5+6
 
 environment:
   sdk: ^3.12.2
@@ -47,8 +47,20 @@ flutter:
     - assets/sources/dongmanmanhua/
     - assets/sources/dm5/
     - assets/sources/kkk/
+    - assets/sources/kuaikan/
+    - assets/sources/mkzhan/
+    - assets/sources/kanman/
     - assets/sources/weebcentral/
     - assets/sources/flamecomics/
+    - assets/sources/tapas/
+    - assets/sources/ganganonline/
+    - assets/sources/theduck/
+    - assets/sources/comicfury/
+    - assets/sources/sundaywebry/
+    - assets/sources/comicdays/
+    - assets/sources/kuragebunch/
+    - assets/sources/comicwalker/
+    - assets/sources/shonenjumpplus/
     - assets/sources/manwaba/
     - assets/sources/komga/
     - assets/sources/lanraragi/

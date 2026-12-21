@@ -1,0 +1,13 @@
+{
+  "id": "theduck",
+  "name": "The Duck",
+  "version": "0.1.0",
+  "minAppVersion": "0.1.0",
+  "author": "Hako",
+  "lang": "en",
+  "description": "英文独立漫画社区，作品由作者自己发布，全部免费。只列出全年龄和青少年分级的作品。",
+  "website": "https://www.theduckwebcomics.com",
+  "nsfw": false,
+  "capabilities": ["explore", "search", "read"],
+  "rateLimit": 3
+}

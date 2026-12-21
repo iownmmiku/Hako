@@ -1,8 +1,9 @@
 # Hako · 次元匣
 
-次元匣是一款用 Flutter 开发的 Android 应用，支持漫画与小说阅读、番剧检索、视频播放和 Bangumi 追番。交互与架构上参考了
+次元匣是一款用 Flutter 开发的 Android 应用（另有 Windows 电脑版），支持漫画与小说阅读、番剧检索、视频播放和 Bangumi 追番。交互与架构上参考了
 [Venera](https://github.com/venera-app/venera) 和
-[Mihon](https://github.com/mihonapp/mihon)，从零实现。
+[Mihon](https://github.com/mihonapp/mihon)，从零实现。番剧更新时刻和追番提醒的思路参考了
+[Family Cinema](https://github.com/Sisyphbaous-DT-Project/family-cinema)。
 
 安装包在 [Releases](https://github.com/iownmmiku/Hako/releases)。大多数手机选 `arm64-v8a`，较老的 32 位手机选 `armeabi-v7a`，`x86_64` 用于模拟器。
 
@@ -56,13 +57,17 @@ Android 应用 ID 已改为 `com.miku.hako`。新旧应用可以同时安装，�
   - 蜜柑计划：按番名搜字幕组发布的资源，默认使用国内可直连的 mikanime.tv。可以交给下载器打开磁力链接、复制链接或下载种子，应用内不能直接播放 BT。
   - 动漫花园镜像：AnimeGarden 汇总动漫花园等站的 BT 资源，国内可直连。和蜜柑一样只提供磁力链接，蜜柑连不上时用它在番剧条目里找本集资源。卡片右上角可以筛选：只看合集（标题里写着 `[01-12]` 这类整季种子）、只看本季（按 1、4、7、10 月换季）、按字幕组（名单取自当前结果，也交给接口筛）。
 - 平台作品页通过内置 WebView 播放。提供多条直达链接时可在菜单或页面加载出错时切换平台。连通性检查只能判断网页是否响应。登录、会员、地区和专用客户端要求由平台决定。
-- 「每日放送」来自 Bangumi 在线日历，「季度新番」按内置索引的首播日期筛选。详情页提供追番、选集、关联作品、角色、制作人员及长评和讨论区网页入口。关联作品按前传、续作和其他分组排列，同组优先显示已知首播日期较早的作品。点击分集的勾选按钮标记本地观看进度。仅在绑定条目且全局和单条自动同步均开启时，将增加的进度推送至 Bangumi。
+- 「每日放送」按播出时刻排列，写明首播几点、哪个平台几点上线。时刻取自 bangumi-data：应用自带当季的一份，之后最多每三天更新一次（打开每日放送时，或者有追着的番并开着自动检查更新时），所以连不上 Bangumi 也能看；没有时刻的番按 Bangumi 在线日历的星期补在后面。大陆平台的时刻大多没有收录，显示的主要是日本首播时间和动画疯等平台。
+- 追着的番在书架上显示看到哪、下一集什么时候出，上次看过之后又播出新一集时标「新」。「我的 → 追踪」可以打开「追番更新提醒」（默认关闭）：到播出时间弹系统通知，由手机本地定时，不在后台联网，省电模式下可能晚几分钟。时间和集数是按固定周期推算的，停播、连播时会不准。
+- 「季度新番」按内置索引的首播日期筛选。详情页提供追番、选集、关联作品、角色、制作人员及长评和讨论区网页入口。关联作品按前传、续作和其他分组排列，同组优先显示已知首播日期较早的作品。点击分集的勾选按钮标记本地观看进度。仅在绑定条目且全局和单条自动同步均开启时，将增加的进度推送至 Bangumi。
 - Bangumi 条目和各页短评在联网成功后写入缓存，网络异常时可读取 14 天内的副本并显示日期。缓存有容量限制，系统可能提前清理。短评页右上角提供三个站点的网页入口。
 
 ## 书架、搜索与维护
 
 - 书架顶部可打开追番、小说历史、继续阅读和漫画更新。全局搜索的「同名合并」按漫画、动画、小说分别分组，汇总启用源的首屏、内置动画索引、本地和收藏小说。还可选择同时查询 10 个公开书目。各站完整结果通过平台搜索打开。
-- 内置漫画源：MangaDex、再漫画、咚漫、动漫屋（dm5）、极速漫画（1kkk）、WeebCentral、Flame Comics、漫蛙（需要自备域名时可在源设置里改），以及自建的 Komga / LANraragi。漫蛙标为成人向，装好后默认停用：在「内容源」里打开它，并在「我的 → 外观」打开「显示 NSFW 内容」后才会出现在发现和搜索里，任意一步操作时应用会提示另一步。动漫屋和极速漫画同属漫迷，固定用电脑版 UA：动漫屋的图片带 `cid&key` 并要求当话 Referer，极速漫画要先用话页里的 `DM5_VIEWSIGN` 调 `chapterfun.ashx` 换图，两家付费章节都会提示到原站看。WeebCentral 和 Flame Comics 是英文站（MangaSee 的接任站、韩漫官方英文版），选站和分层思路参考了 [Mihon](https://github.com/mihonapp/mihon) 的扩展生态；Mihon 里常见的拷贝漫画、包子漫画、快看、漫客栈、漫画柜等站点在国内要过 Cloudflare、版本签名或前端加密，暂时没有可用的实现。
+- 内置漫画源：MangaDex、再漫画、咚漫、动漫屋（dm5）、极速漫画（1kkk）、快看漫画、漫客栈、看漫画、WeebCentral、Flame Comics、Tapas、GanGan Online、The Duck、ComicFury、Sunday Webry、Comic Days、くらげバンチ、カドコミ（Comic Walker）、少年ジャンプ＋、漫蛙（需要自备域名时可在源设置里改），以及自建的 Komga / LANraragi。漫蛙标为成人向，装好后默认停用：在「内容源」里打开它，并在「我的 → 外观」打开「显示 NSFW 内容」后才会出现在发现和搜索里，任意一步操作时应用会提示另一步。动漫屋和极速漫画同属漫迷，固定用电脑版 UA：动漫屋的图片带 `cid&key` 并要求当话 Referer，极速漫画要先用话页里的 `DM5_VIEWSIGN` 调 `chapterfun.ashx` 换图，两家付费章节都会提示到原站看。WeebCentral 和 Flame Comics 是英文站（MangaSee 的接任站、韩漫官方英文版），选站和分层思路参考了 [Mihon](https://github.com/mihonapp/mihon) 的扩展生态；Mihon 里常见的拷贝漫画、包子漫画等站点在国内要过 Cloudflare、版本签名或前端加密，暂时没有可用的实现。ComicFury 是作者自己上传的原创网漫托管站，按单页发布，每页就是一个「章节」。Sunday Webry、Comic Days、くらげバンチ 是三家日文官方站（小学馆、讲谈社、新潮社），共用 gigaviewer 的页面结构：话页里 `script#episode-json` 的 `data-value` 给系列信息，目录走 `/atom/series/{id}`；Sunday Webry 的站内搜索是脚本渲染的，源里改为在连载一览上本地过滤。カドコミ 走官网网页自己调用的公开接口（`/api/contents/details/work` 等），少年ジャンプ＋ 走官网 `#episode-json` 与 `/api/viewer/...` 目录接口。这五个站的章节都带 `externalUrl`，点开去官网看。
+- 快看漫画、漫客栈、看漫画（知音漫客的章节页也跳到这里）、Tapas、GanGan Online 是官方正版平台，The Duck 是作者自己发布作品的英文独立漫画社区，都不用登录就能看免费章节。付费、提前看和 App 限定的章节会在目录里标出来，点开去官网看，源里不取这些章节的图。Tapas 不列标成 mature 的作品，The Duck 只列全年龄和青少年分级的作品。GanGan Online 是日文站，公开章节按期更换，封面和图片地址约一周失效。
+- Sunday Webry、Comic Days、くらげバンチ、少年ジャンプ＋、カドコミ 是日本出版社的官方漫画站。网页上的图片有防复制保护，应用里只列作品和目录，点章节用浏览器到官网看。
 - 内容源列表每项的菜单提供优先展示与探索页测试。更新后可在「内容源 → 源详情 → 维护」回退到上一个可用版本，保留设置、登录状态和书架。每个源只保留一份本机回退副本，卸载时清除。
 - 官方源仓库就是本仓库的 [`repo/`](repo) 目录，应用经 jsDelivr 读取（gcore、testingcf、cdn、fastly 几个节点依次尝试，最后才直连 GitHub），站点改版时只更新源包，不用等新版 APK。源仓库页没填过地址时打开的就是它，也可以换成自己的 `index.json`。官方源包必须通过 SHA-256 校验。自定义仓库提供摘要时也会校验。安装前会核对源 ID、版本和最低应用版本要求，已卸载的源不会被批量更新重新装回。
 - 改了 `assets/sources/` 下的源以后，先升 `manifest.json` 的版本号，再运行 `node tool/pack_sources.mjs` 重新生成 `repo/`，一起提交。内容变了但版本号没升时脚本会报错；`tool/sdk_tests/repo.test.mjs` 会检查 `repo/` 是否和源码一致。推送后 jsDelivr 最多缓存 12 小时，急的话可以请求 `https://purge.jsdelivr.net/gh/iownmmiku/Hako@main/repo/index.json` 刷新。单个 zip 也能直接发给别人安装。
@@ -82,6 +87,16 @@ Android 应用 ID 已改为 `com.miku.hako`。新旧应用可以同时安装，�
 
 超长图片当前限制解码高度，仍待验证分块渲染和低内存机型表现。自动化测试使用模拟网络响应，不保证第三方站点实时可用。
 
+## Windows 电脑版
+
+`tool\build_windows.ps1` 打出的 `Hako-<版本>-windows-x64.zip` 是免安装版，解压后运行 `hako.exe`，数据放在 `%APPDATA%\com.miku\Hako`。书架、内容源、漫画与小说阅读、下载和备份与手机版相同。不同之处：
+
+- 窗口宽度达到 840 时主导航移到左侧。鼠标可以拖动列表；漫画和小说的翻页模式用滚轮翻页，按住 Ctrl 滚动才缩放图片；漫画阅读器里方向键、PageUp / PageDown 和空格也能翻页。
+- 选文件和另存为使用系统对话框。网络代理选「跟随系统」时读取 Windows 设置里的手动代理。
+- 没有内置播放器。视频直链按 mpv、VLC、PotPlayer 的顺序找已安装的播放器打开，都没有时用浏览器打开第一集；mpv 会带上源要求的请求头，VLC 只带 Referer 和 User-Agent。磁力链接交给系统里关联的 BT 软件，网页源、平台页和社区页面用浏览器打开。播放历史不可用。
+- 没有追番提醒（依赖安卓的定时通知）。朗读使用系统的 SAPI 语音，优先选中文语音。
+- 压缩包带了 VC++ 运行库，没装过运行库的电脑也能直接打开。
+
 ## 构建
 
 改名后请先在项目根目录运行 `flutter --no-version-check pub get`，重新生成 `package:hako/` 的包配置。检查与构建依次运行。
@@ -93,6 +108,14 @@ Android 应用 ID 已改为 `com.miku.hako`。新旧应用可以同时安装，�
 tool\check.cmd       :: 静态分析 + 全部测试，并生成 build\screenshots\ 下的页面截图
 tool\build_apk.cmd   :: 构建 release APK 并复制到 dist\
 ```
+
+Windows 版需要 Visual Studio 或 Build Tools 的 C++ 桌面开发组件（MSVC、CMake、Windows SDK）：
+
+```bat
+powershell -ExecutionPolicy Bypass -File tool\build_windows.ps1   :: 构建 Windows release 并打包到 dist\
+```
+
+没开 Windows 开发者模式时，`pub get` 建不了插件的符号链接（报 “Building with plugins requires symlink support”），脚本会改用不需要权限的目录联接。
 
 - JDK：`flutter config --jdk-dir D:\jdk-21`（PATH 上默认的 JDK 25 不行）
 - `flutter` 命令一律带 `--no-version-check`，否则会去 GitHub 做版本检查并卡住

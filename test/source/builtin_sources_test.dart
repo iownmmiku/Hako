@@ -262,6 +262,40 @@ void main() {
   });
 
   group('自建服务器', () {
+    test('官方平台的六个源都能在真实引擎里加载', () async {
+      for (final id in <String>['kuaikan', 'mkzhan', 'kanman', 'tapas', 'ganganonline', 'theduck']) {
+        final (:source, seen: _) = open(id, <String, _Route>{});
+        final spec = await source.spec();
+        expect(spec.explore.length, greaterThanOrEqualTo(2), reason: id);
+        expect(source.manifest.nsfw, isFalse, reason: id);
+      }
+    });
+
+    test('快看：网页里的字面量数据在真实引擎里解析，付费话带官网地址', () async {
+      const page =
+          r'<script>window.__NUXT__=(function(a,b,c){c[0]="热血";return {data:[{res:{data:{topic_info:{id:7,title:"示例",'
+          r'tags:c,comics:[{id:11,title:"第1话 开始",locked:a},{id:12,title:"第2话",locked:b}]}}}}]}}(false,true,Array(1)));</script>';
+      final (:source, seen: _) = open('kuaikan', <String, _Route>{
+        r'GET /web/topic/7/$': (_) => _json(page),
+      });
+      final info = await source.loadInfo('7');
+      expect(info.title, '示例');
+      expect(info.chapters.map((c) => c.number), <double>[1, 2]);
+      expect(info.chapters.map((c) => c.externalUrl), <String?>[
+        null,
+        'https://www.kuaikanmanhua.com/web/comic/12/',
+      ]);
+    });
+
+    test('GanGan Online：全角字符的搜索在真实引擎里可用', () async {
+      const page =
+          '<script id="__NEXT_DATA__" type="application/json">{"props":{"pageProps":{"data":{"sections":'
+          '[{"titleLinks":[{"titleId":1,"name":"ＡＢＣ　物語"},{"titleId":2,"name":"別の作品"}]}]}}}}</script>';
+      final (:source, seen: _) = open('ganganonline', <String, _Route>{r'GET /search$': (_) => _json(page)});
+      final found = await source.search('abc物語', const <String>[], 1);
+      expect(found.comics.map((c) => c.id), <String>['1']);
+    });
+
     test('Komga：登录后登记图片请求头，退出登录时清掉', () async {
       final (:source, :seen) = open('komga', <String, _Route>{
         r'^GET /api/v2/users/me$': (request) =>

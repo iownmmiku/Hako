@@ -1,0 +1,13 @@
+{
+  "id": "comicwalker",
+  "name": "カドコミ",
+  "version": "0.1.0",
+  "minAppVersion": "0.1.0",
+  "author": "Hako",
+  "lang": "ja",
+  "description": "KADOKAWA 的官方日文漫画站（カドコミ / Comic Walker）的作品和目录，用官网网页的公开接口；网页上的图片有防复制保护，点章节用浏览器到官网看。",
+  "website": "https://comic-walker.com",
+  "nsfw": false,
+  "capabilities": ["explore", "search", "read"],
+  "rateLimit": 2
+}

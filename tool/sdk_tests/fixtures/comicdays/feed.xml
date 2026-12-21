@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>コミックDAYS（パスワードー風浜電子探偵団事件ノートー）</title>
+  <subtitle>マコト、みずき、ダイ、飛鳥はチャットグループで日々謎解きに励み、推理力を磨く若き探偵たち…その名も電子探偵団!!</subtitle>
+  <updated>2026-12-18T03:00:00Z</updated>
+  <entry>
+    <title>第二話　急がばまわれ</title>
+    <link href="https://comic-days.com/episode/12207421984611478940"/>
+    <id>comicdays:episode:12207421984611478940</id>
+    <updated>2026-12-18T03:00:00Z</updated>
+  </entry>
+  <entry>
+    <title>第一話　一ダースのシュークリーム</title>
+    <link href="https://comic-days.com/episode/12207421984611478932"/>
+    <id>comicdays:episode:12207421984611478932</id>
+    <updated>2026-12-11T03:00:00Z</updated>
+  </entry>
+</feed>

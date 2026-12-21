@@ -104,6 +104,17 @@ void main() {
     expect(await service.localPages('fake', 'c1', 'c1'), isNull);
   });
 
+  test('只能在官网看的章节不进下载队列', () async {
+    await (h.db.update(h.db.chapters)..where((tbl) => tbl.chapterId.equals('c2'))).write(
+      const ChaptersCompanion(externalUrl: Value('https://example.com/c2')),
+    );
+    final (row, chapters) = await comic();
+    await service.enqueue(row, chapters);
+    await waitFor(queueEmpty);
+    final states = <String, String>{for (final c in (await comic()).$2) c.chapterId: c.downloadState};
+    expect(states, <String, String>{'c1': 'downloaded', 'c2': 'none'});
+  });
+
   test('失败的记下原因，重试后接着下完', () async {
     source.failingChapters.add('c2');
     final (row, chapters) = await comic();

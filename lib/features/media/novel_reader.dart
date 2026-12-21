@@ -1019,6 +1019,15 @@ class _PagesState extends State<_Pages> {
   PageController? controller;
   Size? size;
   List<String> pages = [];
+  // 电脑上用滚轮翻页。
+  late final WheelPager _wheel = WheelPager((direction) {
+    final pager = controller;
+    if (pager == null || !pager.hasClients) return;
+    const duration = Duration(milliseconds: 220);
+    direction > 0
+        ? pager.nextPage(duration: duration, curve: Curves.easeOut)
+        : pager.previousPage(duration: duration, curve: Curves.easeOut);
+  });
   @override
   void dispose() {
     controller?.dispose();
@@ -1061,44 +1070,47 @@ class _PagesState extends State<_Pages> {
         }
       }
       final next = widget.next;
-      return PageView.builder(
-        controller: controller,
-        itemCount: pages.length + (next == null ? 0 : 1),
-        onPageChanged: (i) {
-          if (i >= pages.length) {
-            widget.onEnd?.call();
-            return;
-          }
-          widget.changed(i / (pages.length > 1 ? pages.length - 1 : 1));
-        },
-        itemBuilder: (context, i) {
-          if (i >= pages.length) {
-            // 过渡页：停留时已经在取下一章，取到后整页换成下一章的第一页。
-            return Center(
-              child: Text(
-                '下一章\n\n$next',
-                textAlign: TextAlign.center,
-                style: widget.style.copyWith(color: widget.style.color?.withValues(alpha: 0.7)),
-              ),
-            );
-          }
-          final text = SingleChildScrollView(child: Text(pages[i], style: widget.style));
-          if (!widget.turn) return text;
-          return AnimatedBuilder(
-            animation: controller!,
-            child: text,
-            builder: (_, child) {
-              final t = controller!.hasClients ? (controller!.page ?? i.toDouble()) - i : 0.0;
-              return Transform(
-                alignment: Alignment.centerLeft,
-                transform: Matrix4.identity()
-                  ..setEntry(3, 2, 0.001)
-                  ..rotateY(-t.clamp(0, 1) * 1.5),
-                child: child,
+      return Listener(
+        onPointerSignal: isDesktop ? _wheel.handle : null,
+        child: PageView.builder(
+          controller: controller,
+          itemCount: pages.length + (next == null ? 0 : 1),
+          onPageChanged: (i) {
+            if (i >= pages.length) {
+              widget.onEnd?.call();
+              return;
+            }
+            widget.changed(i / (pages.length > 1 ? pages.length - 1 : 1));
+          },
+          itemBuilder: (context, i) {
+            if (i >= pages.length) {
+              // 过渡页：停留时已经在取下一章，取到后整页换成下一章的第一页。
+              return Center(
+                child: Text(
+                  '下一章\n\n$next',
+                  textAlign: TextAlign.center,
+                  style: widget.style.copyWith(color: widget.style.color?.withValues(alpha: 0.7)),
+                ),
               );
-            },
-          );
-        },
+            }
+            final text = SingleChildScrollView(child: Text(pages[i], style: widget.style));
+            if (!widget.turn) return text;
+            return AnimatedBuilder(
+              animation: controller!,
+              child: text,
+              builder: (_, child) {
+                final t = controller!.hasClients ? (controller!.page ?? i.toDouble()) - i : 0.0;
+                return Transform(
+                  alignment: Alignment.centerLeft,
+                  transform: Matrix4.identity()
+                    ..setEntry(3, 2, 0.001)
+                    ..rotateY(-t.clamp(0, 1) * 1.5),
+                  child: child,
+                );
+              },
+            );
+          },
+        ),
       );
     },
   );

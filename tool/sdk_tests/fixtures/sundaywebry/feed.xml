@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:giga="https://gigaviewer.com">
+  <title>サンデーうぇぶり（レッドブルー）</title>
+  <subtitle>日陰者の道を歩んできた主人公・青葉。譲れぬ“想い”を押し通すため、総合格闘技“MMA”の世界へ飛び込んでゆく――!!</subtitle>
+  <updated>2026-12-11T15:00:00Z</updated>
+  <entry>
+    <title>第217話 レッドサイド⑦</title>
+    <link href="https://www.sunday-webry.com/episode/12207421984642319873"/>
+    <id>sunday_webry:episode:12207421984642319873</id>
+    <updated>2026-12-11T15:00:00Z</updated>
+  </entry>
+  <entry>
+    <title>第2話 大嫌い同盟</title>
+    <link href="https://www.sunday-webry.com/episode/3269754496726252528"/>
+    <id>sunday_webry:episode:3269754496726252528</id>
+    <updated>2022-01-28T15:00:00Z</updated>
+  </entry>
+  <entry>
+    <title>第1話 譲れないもの</title>
+    <link href="https://www.sunday-webry.com/episode/3269754496660551554"/>
+    <id>sunday_webry:episode:3269754496660551554</id>
+    <updated>2022-01-11T15:00:00Z</updated>
+  </entry>
+</feed>

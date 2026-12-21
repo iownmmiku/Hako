@@ -1,5 +1,14 @@
 import '../../core/database/app_db.dart';
 
+/// 只能在官网看的章节（付费、提前看、官方连载外链）的网址，能在应用里看的返回 null。
+/// 地址来自内容源，只认 http 和 https；已经下载好的照常在应用里看。
+String? officialChapterUrl(Chapter chapter) {
+  final url = chapter.externalUrl;
+  if (url == null || chapter.downloadState == 'downloaded') return null;
+  final uri = Uri.tryParse(url);
+  return uri != null && (uri.isScheme('https') || uri.isScheme('http')) && uri.host.isNotEmpty ? url : null;
+}
+
 /// 章节列表的显示方式：排序和筛选。只影响显示，阅读顺序始终是源给出的顺序。
 class ChapterFilter {
   const ChapterFilter({

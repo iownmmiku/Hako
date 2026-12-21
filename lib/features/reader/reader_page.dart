@@ -3,7 +3,7 @@ import '../me/reading_report.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:flutter/rendering.dart' show ScrollCacheExtent;
+import 'package:flutter/rendering.dart' show PointerSignalEventListener, ScrollCacheExtent;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -16,6 +16,7 @@ import '../../core/storage/settings.dart';
 import '../../source/providers.dart';
 import '../downloads/download_service.dart';
 import '../library/library_providers.dart';
+import '../shared/desktop_input.dart';
 import '../shared/error_view.dart';
 import '../tracking/tracking_service.dart';
 import 'reader_image.dart';
@@ -50,6 +51,8 @@ class ReaderPage extends ConsumerStatefulWidget {
 }
 
 class _ReaderPageState extends ConsumerState<ReaderPage> with SingleTickerProviderStateMixin {
+  // 电脑上翻页模式里用滚轮翻页。
+  late final WheelPager _wheel = WheelPager((direction) => direction > 0 ? _next() : _previous());
   late final ReaderSession _session = ReaderSession(
     sourceId: widget.sourceId,
     comicId: widget.comicId,
@@ -580,7 +583,9 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with SingleTickerProvid
       itemCount: pages.pages.length + 1,
       onPageChanged: _onPageChanged,
       itemBuilder: (context, index) {
-        if (index == pages.pages.length) return _chapterEnd(chapter);
+        if (index == pages.pages.length) {
+          return Listener(onPointerSignal: isDesktop ? _wheel.handle : null, child: _chapterEnd(chapter));
+        }
         final ref = pages.pages[index];
         final image = ReaderImage(
           onAlternative: _alternatives,
@@ -592,6 +597,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with SingleTickerProvid
         );
         return _ZoomablePage(
           key: ValueKey<String>('zoom-$_generation-$index'),
+          onWheel: isDesktop ? _wheel.handle : null,
           onZoomChanged: (zoomed) {
             if (zoomed != _zoomed) setState(() => _zoomed = zoomed);
           },
@@ -648,28 +654,31 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with SingleTickerProvid
       );
     }
 
-    return InteractiveViewer(
-      minScale: 1,
-      maxScale: 3,
-      child: NotificationListener<ScrollNotification>(
-        onNotification: _onScroll,
-        child: SizedBox.expand(
-          key: _viewportKey,
-          child: CustomScrollView(
-            key: ValueKey<String>('continuous-$_generation-${mode.name}'),
-            controller: _scroll,
-            center: centerKey,
-            scrollDirection: vertical ? Axis.vertical : Axis.horizontal,
-            reverse: mode == ReadingMode.continuousRightToLeft,
-            scrollCacheExtent: const ScrollCacheExtent.viewport(1.5),
-            slivers: <Widget>[
-              SliverList.builder(itemCount: _anchor, itemBuilder: (context, i) => item(_anchor - 1 - i)),
-              SliverList.builder(
-                key: centerKey,
-                itemCount: pages.pages.length + 1 - _anchor,
-                itemBuilder: (context, i) => item(_anchor + i),
-              ),
-            ],
+    return DesktopZoomGate(
+      builder: (context, scaleEnabled) => InteractiveViewer(
+        minScale: 1,
+        maxScale: 3,
+        scaleEnabled: scaleEnabled,
+        child: NotificationListener<ScrollNotification>(
+          onNotification: _onScroll,
+          child: SizedBox.expand(
+            key: _viewportKey,
+            child: CustomScrollView(
+              key: ValueKey<String>('continuous-$_generation-${mode.name}'),
+              controller: _scroll,
+              center: centerKey,
+              scrollDirection: vertical ? Axis.vertical : Axis.horizontal,
+              reverse: mode == ReadingMode.continuousRightToLeft,
+              scrollCacheExtent: const ScrollCacheExtent.viewport(1.5),
+              slivers: <Widget>[
+                SliverList.builder(itemCount: _anchor, itemBuilder: (context, i) => item(_anchor - 1 - i)),
+                SliverList.builder(
+                  key: centerKey,
+                  itemCount: pages.pages.length + 1 - _anchor,
+                  itemBuilder: (context, i) => item(_anchor + i),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -817,11 +826,13 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with SingleTickerProvid
 }
 
 /// 翻页模式里可以双指缩放的一页。放大后锁住翻页手势，缩回原样才能滑动翻页。
+/// 电脑上滚轮交给 [onWheel] 翻页，按住 Ctrl 滚动才缩放。
 class _ZoomablePage extends StatefulWidget {
-  const _ZoomablePage({super.key, required this.child, required this.onZoomChanged});
+  const _ZoomablePage({super.key, required this.child, required this.onZoomChanged, this.onWheel});
 
   final Widget child;
   final ValueChanged<bool> onZoomChanged;
+  final PointerSignalEventListener? onWheel;
 
   @override
   State<_ZoomablePage> createState() => _ZoomablePageState();
@@ -851,6 +862,17 @@ class _ZoomablePageState extends State<_ZoomablePage> {
 
   @override
   Widget build(BuildContext context) {
-    return InteractiveViewer(transformationController: _controller, minScale: 1, maxScale: 4, child: widget.child);
+    return DesktopZoomGate(
+      builder: (context, scaleEnabled) => Listener(
+        onPointerSignal: widget.onWheel,
+        child: InteractiveViewer(
+          transformationController: _controller,
+          minScale: 1,
+          maxScale: 4,
+          scaleEnabled: scaleEnabled,
+          child: widget.child,
+        ),
+      ),
+    );
   }
 }

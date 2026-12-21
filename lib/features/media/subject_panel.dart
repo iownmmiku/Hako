@@ -7,6 +7,7 @@ import '../../source/api/models.dart';
 import '../../source/providers.dart';
 import '../shared/error_view.dart';
 import '../tracking/tracking_service.dart';
+import 'airtime.dart';
 import 'bangumi_cache.dart';
 import 'media_data.dart';
 import 'hub.dart';
@@ -92,6 +93,7 @@ class SubjectPanel extends ConsumerWidget {
                     ],
                   ),
             ),
+          if (anime) _AirTile(id: subjectId),
           if (subject?.extra['cachedAt'] != null) Text('缓存于 ${commentDate(subject!.extra["cachedAt"])}'),
           SizedBox(
             height: 48,
@@ -181,6 +183,34 @@ class SubjectPanel extends ConsumerWidget {
             ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// 还在播的番：什么时候更新、下一集是哪天。播完或没有时刻数据时不占位置。
+class _AirTile extends ConsumerWidget {
+  const _AirTile({required this.id});
+
+  final String id;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final info = ref.watch(airtimeProvider).value?.items[id];
+    final next = info?.nextAfter(DateTime.now());
+    if (info == null || next == null) return const SizedBox.shrink();
+    final day = next.toLocal();
+    final episode = info.episodeAt(next);
+    final online = info.online;
+    final release = online == null ? null : info.nextAfter(DateTime.now(), online);
+    return ListTile(
+      leading: const Icon(Icons.schedule),
+      title: Text('${airRule(info.tv, next)} 首播'),
+      subtitle: Text(
+        <String>[
+          '下一集 ${day.month} 月 ${day.day} 日${episode == null ? '' : '，预计第 $episode 集'}',
+          if (release != null) '${info.platform} ${airRule(online!, release)}',
+        ].join(' · '),
       ),
     );
   }

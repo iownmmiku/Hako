@@ -1,0 +1,14 @@
+{
+  "id": "kuaikan",
+  "name": "快看漫画",
+  "version": "0.1.0",
+  "minAppVersion": "0.1.0",
+  "author": "Hako",
+  "lang": "zh",
+  "description": "快看漫画官方网页版，正版国漫和条漫，国内可直连。免费章节不用登录，付费章节会标出来，需要到官方 App 看。",
+  "website": "https://www.kuaikanmanhua.com",
+  "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
+  "nsfw": false,
+  "capabilities": ["explore", "search", "read"],
+  "rateLimit": 3
+}

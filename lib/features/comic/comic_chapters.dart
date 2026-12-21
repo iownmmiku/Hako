@@ -210,6 +210,10 @@ class _ChapterTile extends StatelessWidget {
         'queued' ||
         'downloading' => const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2)),
         'error' => Icon(Icons.error_outline, color: scheme.error),
+        _ when officialChapterUrl(chapter) != null => Tooltip(
+          message: '到官网看',
+          child: Icon(Icons.open_in_new, size: 18, color: scheme.onSurfaceVariant),
+        ),
         _ => null,
       },
       onTap: onTap,

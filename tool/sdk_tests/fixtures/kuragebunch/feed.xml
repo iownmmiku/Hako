@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>くらげバンチ（龍ノ国幻想）</title>
+  <subtitle>龍の眠りを守る地で、龍の声が聞こえない女＝『遊子（ゆうし）』</subtitle>
+  <updated>2026-12-12T15:00:00Z</updated>
+  <entry>
+    <title>第3話　竜の声</title>
+    <link href="https://kuragebunch.com/episode/12207421984530389300"/>
+    <id>kuragebunch:episode:12207421984530389300</id>
+    <updated>2026-12-12T15:00:00Z</updated>
+  </entry>
+  <entry>
+    <title>第2話　宮廷の闇</title>
+    <link href="https://kuragebunch.com/episode/12207421984530389214"/>
+    <id>kuragebunch:episode:12207421984530389214</id>
+    <updated>2026-12-05T15:00:00Z</updated>
+  </entry>
+  <entry>
+    <title>第1話　物語のはじまり</title>
+    <link href="https://kuragebunch.com/episode/12207421984530389204"/>
+    <id>kuragebunch:episode:12207421984530389204</id>
+    <updated>2026-11-28T15:00:00Z</updated>
+  </entry>
+</feed>

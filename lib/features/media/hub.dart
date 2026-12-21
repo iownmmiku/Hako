@@ -1,4 +1,5 @@
 import '../search/title_index.dart';
+import 'dart:async';
 import 'dart:convert';
 import '../../app/providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,6 +13,7 @@ import '../shared/comic_cover.dart';
 import '../shared/empty_state.dart';
 import '../shared/error_view.dart';
 import '../shared/media_kind.dart';
+import 'airtime.dart';
 import 'bangumi_cache.dart';
 import 'media_data.dart';
 
@@ -67,6 +69,26 @@ Future<int?> saveWatch(
   if (ref.context.mounted) ref.invalidate(watchListProvider);
   return saved;
 }
+
+/// 有追着的番时才在启动时更新放送数据。
+Future<void> refreshAirtimesIfFollowing(WidgetRef ref) async {
+  try {
+    final rows = await ref.read(sourceKvDaoProvider).readWithPrefix('_media', 'watch:');
+    final following = rows.values.any((value) => (jsonDecode(value) as Map)['follow'] == true);
+    if (following && ref.context.mounted) await ref.read(airtimeProvider.notifier).refresh();
+  } catch (error) {
+    if (ref.context.mounted) ref.read(loggerProvider).w('media', '更新放送数据失败', error);
+  }
+}
+
+/// 追番、放送数据或设置变化后，重排系统里的提醒。
+final reminderSyncProvider = FutureProvider.autoDispose<void>((ref) async {
+  final bridge = ref.watch(systemBridgeProvider);
+  if (!ref.watch(settingsProvider.select((s) => s.animeReminder))) return bridge.setReminders(const <AirReminder>[]);
+  final air = ref.watch(airtimeProvider.future);
+  final watch = ref.watch(watchListProvider.future);
+  return bridge.setReminders(planReminders(await watch, await air, DateTime.now()));
+});
 
 const _syncFailure = '本地已保存，Bangumi 同步失败';
 
@@ -124,9 +146,12 @@ Future<String?> consumeWatchEvents(WidgetRef ref) async {
 
 /// 启动和每次回到前台时读取播放器记下的分集，应用后提示。放在 MaterialApp 的 builder 里。
 class WatchEventsListener extends ConsumerStatefulWidget {
-  const WatchEventsListener({super.key, required this.child});
+  const WatchEventsListener({super.key, required this.child, this.onOpenSubject});
 
   final Widget child;
+
+  /// 用户点了追番提醒，要打开哪个 Bangumi 条目。
+  final void Function(String id, String title)? onOpenSubject;
 
   @override
   ConsumerState<WatchEventsListener> createState() => _WatchEventsListenerState();
@@ -153,9 +178,20 @@ class _WatchEventsListenerState extends ConsumerState<WatchEventsListener> with 
     super.dispose();
   }
 
+  Future<void> _openFromReminder() async {
+    try {
+      final subject = await ref.read(systemBridgeProvider).takeOpenSubject();
+      if (mounted && subject != null) widget.onOpenSubject?.call(subject.id, subject.title);
+    } catch (error) {
+      if (mounted) ref.read(loggerProvider).w('media', '打开追番提醒失败', error);
+    }
+  }
+
   // 上一批可能还在同步。每次回前台都排队取一次，避免漏掉新记录。
   void _take() {
     _queue = _queue.then((_) async {
+      if (!mounted) return;
+      await _openFromReminder();
       if (!mounted) return;
       try {
         final message = await consumeWatchEvents(ref);
@@ -170,10 +206,17 @@ class _WatchEventsListenerState extends ConsumerState<WatchEventsListener> with 
   }
 
   @override
-  Widget build(BuildContext context) => widget.child;
+  Widget build(BuildContext context) {
+    ref.listen(reminderSyncProvider, (_, next) {
+      if (next.hasError) ref.read(loggerProvider).w('media', '追番提醒没有排上', next.error);
+    });
+    return widget.child;
+  }
 }
 
-void openAnime(BuildContext context, String id, String title) => context.push(
+void openAnime(BuildContext context, String id, String title) => pushAnime(GoRouter.of(context), id, title);
+
+void pushAnime(GoRouter router, String id, String title) => router.push(
   AppRoutes.comic('bangumi', id),
   extra: SourceComic(id: id, title: title, extra: const {'medium': 'anime'}),
 );
@@ -198,6 +241,19 @@ class CalendarPanel extends ConsumerStatefulWidget {
 class _CalendarState extends ConsumerState<CalendarPanel> {
   int day = DateTime.now().weekday;
   String? season;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.daily) unawaited(ref.read(airtimeProvider.notifier).refresh());
+  }
+
+  @override
+  void didUpdateWidget(CalendarPanel old) {
+    super.didUpdateWidget(old);
+    if (widget.daily && !old.daily) unawaited(ref.read(airtimeProvider.notifier).refresh());
+  }
+
   @override
   Widget build(BuildContext context) {
     final index = ref.watch(animeIndexProvider).value;
@@ -206,11 +262,22 @@ class _CalendarState extends ConsumerState<CalendarPanel> {
     final current = quarter(DateTime.now().toIso8601String());
     final selected = season ?? (seasons.contains(current) ? current : seasons.firstOrNull);
     final calendar = widget.daily ? ref.watch(scheduleProvider) : null;
+    final now = DateTime.now();
+    final today = DateUtils.dateOnly(now);
     final rows = <String, String>{};
+    final times = <String, String>{};
     if (widget.daily) {
+      final table = ref.watch(airtimeProvider).value ?? AirTable.empty;
+      final aired = airingsOn(table, DateTime(today.year, today.month, today.day + day - today.weekday));
+      for (final (info, at) in aired) {
+        rows[info.id] = index[info.id]?.names.first ?? info.title;
+        times[info.id] = airingLabel(info, at, now);
+      }
+      // 放送数据里没有时刻的番，按 Bangumi 的星期排在后面。
       final items = calendar?.value?.where((r) => r['weekday']?['id'] == day).firstOrNull?['items'] ?? [];
       for (final row in items) {
         final id = row['id'].toString();
+        if (table.items.containsKey(id)) continue;
         rows[id] = index[id]?.names.first ?? (row['name_cn'] == '' ? row['name'] : row['name_cn'] ?? row['name']);
       }
     } else {
@@ -227,7 +294,6 @@ class _CalendarState extends ConsumerState<CalendarPanel> {
       for (final row in ref.watch(watchListProvider).value ?? const <Map<String, dynamic>>[])
         if (row['follow'] == true) '${row['id']}',
     };
-    final today = DateUtils.dateOnly(DateTime.now());
     return Column(
       children: [
         if (widget.daily)
@@ -278,7 +344,10 @@ class _CalendarState extends ConsumerState<CalendarPanel> {
                   ),
                 IconButton(
                   tooltip: '刷新放送表',
-                  onPressed: () => ref.invalidate(scheduleProvider),
+                  onPressed: () {
+                    ref.invalidate(scheduleProvider);
+                    unawaited(ref.read(airtimeProvider.notifier).refresh(force: true));
+                  },
                   icon: const Icon(Icons.refresh),
                 ),
               ],
@@ -306,7 +375,7 @@ class _CalendarState extends ConsumerState<CalendarPanel> {
         if (calendar?.hasError == true)
           TextButton(
             onPressed: () => openSite(context, ref, 'https://bgm.tv/calendar', mode: 'community'),
-            child: const Text('放送表加载失败，查看网页'),
+            child: Text(rows.isEmpty ? '放送表加载失败，查看网页' : '连不上 Bangumi，只列出有播出时刻的番剧'),
           ),
         Expanded(
           child: ListView.separated(
@@ -343,7 +412,9 @@ class _CalendarState extends ConsumerState<CalendarPanel> {
                                 style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
                               ),
                               Text(
-                                index[item.key]?.date ?? 'Bangumi',
+                                times[item.key] ?? index[item.key]?.date ?? 'Bangumi',
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
                                 style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
                               ),
                             ],

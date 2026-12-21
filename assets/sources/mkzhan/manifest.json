@@ -1,0 +1,13 @@
+{
+  "id": "mkzhan",
+  "name": "漫客栈",
+  "version": "0.1.0",
+  "minAppVersion": "0.1.0",
+  "author": "Hako",
+  "lang": "zh",
+  "description": "漫客栈官方网页版，正版国漫，国内可直连。免费章节不用登录，付费章节会标出来，需要到官网看。",
+  "website": "https://www.mkzhan.com",
+  "nsfw": false,
+  "capabilities": ["explore", "search", "read"],
+  "rateLimit": 3
+}

@@ -1,0 +1,13 @@
+{
+  "pagination": { "total": 31 },
+  "result": [
+    {
+      "code": "KC_000393_S",
+      "thumbnail": "https://cdn.comic-walker.com/integration/cdpf/resources/000393/resized/c5d7.jpg",
+      "bookCover": "https://cdn.comic-walker.com/integration/bibliodb/cover-image/prd/image/bw/cover_4919.jpg",
+      "title": "ダンジョン飯",
+      "authors": [{ "name": "九井諒子", "role": "著者" }],
+      "labelInfo": { "code": "harta", "name": "ハルタ" }
+    }
+  ]
+}

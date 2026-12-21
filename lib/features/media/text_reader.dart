@@ -17,6 +17,7 @@ import 'package:path/path.dart' as p;
 
 import '../../app/providers.dart';
 import '../../core/database/daos/source_kv_dao.dart';
+import '../shared/desktop_input.dart';
 import '../shared/empty_state.dart';
 import '../shared/error_view.dart';
 import '../shared/media_kind.dart';

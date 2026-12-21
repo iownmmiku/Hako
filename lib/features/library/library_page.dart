@@ -12,6 +12,7 @@ import '../../core/database/daos/library_dao.dart';
 import '../../core/storage/settings.dart';
 import '../comic/chapter_logic.dart';
 import '../downloads/download_service.dart';
+import '../media/airtime.dart';
 import '../media/hub.dart';
 import '../media/media_data.dart';
 import '../media/text_reader.dart';
@@ -591,6 +592,8 @@ class _Overview extends ConsumerWidget {
         if (entry.key.startsWith('https://') && feedFor(entry.key) != null && match(entry.value))
           (id: entry.key, name: entry.value, url: entry.key),
     ];
+    final now = DateTime.now();
+    final air = ref.watch(airtimeProvider).value ?? AirTable.empty;
     final tiles = <Widget Function()>[
       for (final item in comics)
         () => ComicTile(
@@ -615,8 +618,12 @@ class _Overview extends ConsumerWidget {
         () => ComicTile(
           cover: BangumiCover(id: row['id'], title: row['title']),
           title: row['title'],
-          subtitle: row['progress'] == null ? '还没开始看' : '看到第 ${row['progress']} 集',
+          subtitle: followNote(air.items[row['id']], row['progress'], now),
           kind: MediaKind.anime,
+          badges: <TileBadge>[
+            if (settings.unreadBadge && hasNewEpisode(air.items[row['id']], row['time'], now))
+              const TileBadge('新', primary: true),
+          ],
           onTap: () => openAnime(context, row['id'], row['title']),
         ),
       for (final novel in novels)

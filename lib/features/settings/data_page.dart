@@ -33,10 +33,10 @@ final Provider<BackupService> backupServiceProvider = Provider<BackupService>((r
   );
 });
 
-/// 把生成的文件交给用户：安卓上弹系统的“另存为”，其他平台复制到文档目录。返回给用户看的位置，取消时返回 null。
+/// 把生成的文件交给用户：安卓和 Windows 上弹系统的“另存为”，其他平台复制到文档目录。返回给用户看的位置，取消时返回 null。
 Future<String?> exportFile(SystemBridge bridge, AppPaths paths, File file, {required String mimeType}) async {
   final name = p.basename(file.path);
-  if (SystemBridge.supported) {
+  if (SystemBridge.fileDialogs) {
     return await bridge.saveFile(file, name: name, mimeType: mimeType) ? name : null;
   }
   final target = File(p.join(paths.documents.path, name));
@@ -182,7 +182,7 @@ class _DataSettingsPageState extends ConsumerState<DataSettingsPage> {
 
   Future<void> _restore() async {
     File? file;
-    if (SystemBridge.supported) {
+    if (SystemBridge.fileDialogs) {
       file = await ref
           .read(systemBridgeProvider)
           .pickFile(mimeTypes: const <String>['application/zip', 'application/octet-stream']);

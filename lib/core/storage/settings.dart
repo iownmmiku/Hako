@@ -135,6 +135,7 @@ class AppSettings {
     this.downloadWifiOnly = true,
     this.imageCacheLimitMB = 2048,
     this.autoSyncTracking = true,
+    this.animeReminder = false,
   });
 
   static const AppSettings defaults = AppSettings();
@@ -217,6 +218,9 @@ class AppSettings {
 
   // —— 追踪 ——
   final bool autoSyncTracking;
+
+  /// 追着的番到播出时间时弹系统通知。
+  final bool animeReminder;
 
   factory AppSettings.fromJson(Map<String, Object?> json) {
     const d = defaults;
@@ -343,6 +347,7 @@ class AppSettings {
       downloadWifiOnly: _bool(json['downloadWifiOnly'], d.downloadWifiOnly),
       imageCacheLimitMB: _int(json['imageCacheLimitMB'], d.imageCacheLimitMB),
       autoSyncTracking: _bool(json['autoSyncTracking'], d.autoSyncTracking),
+      animeReminder: _bool(json['animeReminder'], d.animeReminder),
     );
   }
 
@@ -425,6 +430,7 @@ class AppSettings {
     'downloadWifiOnly': downloadWifiOnly,
     'imageCacheLimitMB': imageCacheLimitMB,
     'autoSyncTracking': autoSyncTracking,
+    'animeReminder': animeReminder,
   };
 
   static String encode(AppSettings settings) =>
@@ -494,6 +500,7 @@ class AppSettings {
     bool? downloadWifiOnly,
     int? imageCacheLimitMB,
     bool? autoSyncTracking,
+    bool? animeReminder,
   }) {
     return AppSettings(
       themeMode: themeMode ?? this.themeMode,
@@ -554,6 +561,7 @@ class AppSettings {
       downloadWifiOnly: downloadWifiOnly ?? this.downloadWifiOnly,
       imageCacheLimitMB: imageCacheLimitMB ?? this.imageCacheLimitMB,
       autoSyncTracking: autoSyncTracking ?? this.autoSyncTracking,
+      animeReminder: animeReminder ?? this.animeReminder,
     );
   }
 }

@@ -199,6 +199,7 @@ Future<void> startBackgroundWork(WidgetRef ref) async {
   }
   if (ref.read(settingsProvider).autoCheckUpdates) {
     unawaited(ref.read(updateHintsProvider.notifier).checkAll());
+    unawaited(refreshAirtimesIfFollowing(ref));
   }
   try {
     await ref.read(downloadServiceProvider).resumeOnLaunch();
@@ -280,8 +281,14 @@ class _HakoAppState extends ConsumerState<HakoApp> with WidgetsBindingObserver {
           supportedLocales: const <Locale>[Locale('zh', 'CN'), Locale('en')],
           localizationsDelegates: GlobalMaterialLocalizations.delegates,
           routerConfig: router,
+          scrollBehavior: const AppScrollBehavior(),
           // 播放器记下的分集在启动和回到前台时应用，提示显示在当前页面。
-          builder: widget.backgroundWork ? (context, child) => WatchEventsListener(child: child!) : null,
+          builder: widget.backgroundWork
+              ? (context, child) => WatchEventsListener(
+                  onOpenSubject: (id, title) => pushAnime(router, id, title),
+                  child: child!,
+                )
+              : null,
         );
       },
     );
@@ -343,4 +350,12 @@ Future<CoreServices> bootstrap() async {
     settings: SettingsStore(prefs),
     db: AppDb.open(paths.database),
   );
+}
+
+/// 鼠标也能拖动列表：电脑上横向的推荐栏只靠竖向滚轮是翻不动的。
+class AppScrollBehavior extends MaterialScrollBehavior {
+  const AppScrollBehavior();
+
+  @override
+  Set<PointerDeviceKind> get dragDevices => <PointerDeviceKind>{...super.dragDevices, PointerDeviceKind.mouse};
 }

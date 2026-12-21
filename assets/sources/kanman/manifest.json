@@ -1,0 +1,13 @@
+{
+  "id": "kanman",
+  "name": "看漫画",
+  "version": "0.1.0",
+  "minAppVersion": "0.1.0",
+  "author": "Hako",
+  "lang": "zh",
+  "description": "看漫画官方网页版，知音漫客的作品也在这里阅读，国内可直连。只提供免费章节，付费章节会标出来。",
+  "website": "https://www.kanman.com",
+  "nsfw": false,
+  "capabilities": ["explore", "search", "read"],
+  "rateLimit": 3
+}

@@ -1,0 +1,13 @@
+{
+  "pagination": { "total": 201 },
+  "resources": [
+    {
+      "id": "01a280e5-7792-77e9-9f4b-924c499d9536",
+      "code": "KC_006487_S",
+      "title": "無自覚天才錬金術師の辺境街づくり",
+      "thumbnail": "https://cdn.comic-walker.com/integration/bibliodb/cover-image/prd/image/bw/cover_f85b.jpg",
+      "releaseDate": "2026-12-17",
+      "internal": { "labelNames": ["FLOS COMIC", "for girls"] }
+    }
+  ]
+}
