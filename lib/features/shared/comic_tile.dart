@@ -144,6 +144,8 @@ class ComicTile extends StatelessWidget {
       borderRadius: BorderRadius.circular(8),
       onTap: onTap,
       onLongPress: onLongPress,
+      // 电脑上用鼠标右键代替长按。
+      onSecondaryTap: onLongPress,
       child: Padding(
         padding: const EdgeInsets.all(5),
         child: Column(

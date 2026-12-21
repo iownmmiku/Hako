@@ -8,6 +8,7 @@
 
 #include "system_channel.h"
 #include "win32_window.h"
+#include "window_state.h"
 
 // A window that does nothing but host a Flutter view.
 class FlutterWindow : public Win32Window {
@@ -29,6 +30,9 @@ class FlutterWindow : public Win32Window {
 
   // The Flutter instance hosted by this window.
   std::unique_ptr<flutter::FlutterViewController> flutter_controller_;
+
+  // 窗口位置记忆和全屏。要比通道后析构，通道里存着它的指针。
+  std::unique_ptr<WindowState> window_state_;
 
   // 应用自己的 hako/system 通道。
   std::unique_ptr<SystemChannel> system_channel_;

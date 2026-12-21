@@ -9,17 +9,20 @@
 #include <memory>
 #include <string>
 
+#include "window_state.h"
+
 struct ISpVoice;
 
 // 应用自己的 hako/system 通道在 Windows 上的实现。
 //
 // 安卓那边的 MainActivity.kt 处理同一个通道。这里只实现桌面上有意义的几项：
-// 打开链接、选文件、存文件、读系统代理、剩余空间、阅读时保持亮屏、朗读，
+// 打开链接、选文件、存文件、读系统代理、剩余空间、阅读时保持亮屏、朗读、窗口全屏，
 // 以及用外部播放器或浏览器打开视频。其余方法回 notImplemented，
 // Dart 端会当作“当前平台做不到”处理。
 class SystemChannel {
  public:
-  SystemChannel(flutter::BinaryMessenger* messenger, HWND window);
+  // |window_state| 由窗口持有，要比通道活得久。
+  SystemChannel(flutter::BinaryMessenger* messenger, HWND window, WindowState* window_state);
   ~SystemChannel();
 
   SystemChannel(const SystemChannel&) = delete;
@@ -42,6 +45,7 @@ class SystemChannel {
   void FinishReading(bool ok);
 
   HWND window_;
+  WindowState* window_state_;
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> channel_;
 
   // 朗读：语音对象在平台线程上异步播报，读完通过窗口消息通知。

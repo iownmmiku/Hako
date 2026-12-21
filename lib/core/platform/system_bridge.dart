@@ -7,7 +7,7 @@ typedef WatchEvent = ({String subjectId, String title, int episode, int time});
 
 /// 和原生代码打交道的几件小事：选文件、存文件、打开网页、屏幕常亮、判断是否 Wi-Fi。
 /// 安卓上由 MainActivity.kt 实现；Windows 上由 windows/runner/system_channel.cpp 实现其中
-/// 桌面能做的部分（打开链接和视频、文件对话框、系统代理、剩余空间、亮屏、朗读）。
+/// 桌面能做的部分（打开链接和视频、文件对话框、系统代理、剩余空间、亮屏、朗读、窗口全屏）。
 ///
 /// 这些能力都很小，直接写在应用自己的通道里，省得为每一项引入一个插件。
 /// 在没有实现的平台或方法上（其他桌面系统、测试）调用不会抛异常，而是返回“做不到”。
@@ -132,6 +132,10 @@ class SystemBridge {
 
   /// 阅读时保持屏幕常亮。
   Future<void> setKeepScreenOn(bool on) => _invoke<void>('setKeepScreenOn', <String, Object?>{'on': on});
+
+  /// 电脑版进入或退出窗口全屏，返回切换后是不是全屏。不支持的平台返回 false。
+  Future<bool> setFullScreen(bool on) async =>
+      await _invoke<bool>('setFullScreen', <String, Object?>{'on': on}) ?? false;
 
   /// 当前网络是否是不计流量的网络（Wi-Fi、有线）。拿不到时返回 null，调用方按“允许”处理。
   Future<bool?> isUnmeteredNetwork() => _invoke<bool>('isUnmetered');

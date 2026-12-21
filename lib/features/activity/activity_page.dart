@@ -127,6 +127,8 @@ class _FeedRow extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       onLongPress: onLongPress,
+      // 电脑上用鼠标右键代替长按。
+      onSecondaryTap: onLongPress,
       child: Padding(
         padding: EdgeInsets.fromLTRB(14, 10, trailing == null ? 14 : 4, 10),
         child: Row(

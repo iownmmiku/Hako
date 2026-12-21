@@ -766,6 +766,13 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with SingleTickerProvid
                     onPressed: () => showReaderSettings(context, comicKey: _key),
                     icon: const Icon(Icons.tune),
                   ),
+                  // 手机上进阅读器就沉浸显示，电脑上窗口全屏要手动切换。
+                  if (isDesktop)
+                    IconButton(
+                      tooltip: ref.watch(fullScreenProvider) ? '退出全屏（F11）' : '全屏（F11）',
+                      onPressed: () => ref.read(fullScreenProvider.notifier).toggle(),
+                      icon: Icon(ref.watch(fullScreenProvider) ? Icons.fullscreen_exit : Icons.fullscreen),
+                    ),
                 ],
               ),
             ),

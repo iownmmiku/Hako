@@ -33,6 +33,7 @@ import '../features/settings/appearance_page.dart';
 import '../features/settings/backup_service.dart';
 import '../features/settings/data_page.dart';
 import '../features/settings/settings_pages.dart';
+import '../features/shared/desktop_input.dart';
 import '../features/shell/main_shell_page.dart';
 import '../features/sources/source_debugger_page.dart';
 import '../features/sources/source_detail_page.dart';
@@ -282,13 +283,14 @@ class _HakoAppState extends ConsumerState<HakoApp> with WidgetsBindingObserver {
           localizationsDelegates: GlobalMaterialLocalizations.delegates,
           routerConfig: router,
           scrollBehavior: const AppScrollBehavior(),
-          // 播放器记下的分集在启动和回到前台时应用，提示显示在当前页面。
-          builder: widget.backgroundWork
-              ? (context, child) => WatchEventsListener(
-                  onOpenSubject: (id, title) => pushAnime(router, id, title),
-                  child: child!,
-                )
-              : null,
+          builder: (context, child) {
+            var content = child!;
+            // 播放器记下的分集在启动和回到前台时应用，提示显示在当前页面。
+            if (widget.backgroundWork) {
+              content = WatchEventsListener(onOpenSubject: (id, title) => pushAnime(router, id, title), child: content);
+            }
+            return DesktopShortcuts(onBack: router.routerDelegate.popRoute, child: content);
+          },
         );
       },
     );

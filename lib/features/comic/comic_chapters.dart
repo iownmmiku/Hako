@@ -169,7 +169,7 @@ class _ChapterTile extends StatelessWidget {
       ?chapter.language,
       if (!read && chapter.lastPageRead > 0 && !current) '读到第 ${chapter.lastPageRead + 1} 页',
     ];
-    return ListTile(
+    final tile = ListTile(
       contentPadding: const EdgeInsets.only(left: 20, right: 16),
       selected: selected,
       selectedTileColor: scheme.secondaryContainer,
@@ -219,6 +219,8 @@ class _ChapterTile extends StatelessWidget {
       onTap: onTap,
       onLongPress: onLongPress,
     );
+    // 电脑上用鼠标右键代替长按。
+    return GestureDetector(onSecondaryTap: onLongPress, child: tile);
   }
 
   static String _two(int value) => value.toString().padLeft(2, '0');

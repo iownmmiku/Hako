@@ -421,7 +421,8 @@ void ClearSpeechEvent(SPEVENT& event) {
 
 }  // namespace
 
-SystemChannel::SystemChannel(flutter::BinaryMessenger* messenger, HWND window) : window_(window) {
+SystemChannel::SystemChannel(flutter::BinaryMessenger* messenger, HWND window, WindowState* window_state)
+    : window_(window), window_state_(window_state) {
   channel_ = std::make_unique<flutter::MethodChannel<EncodableValue>>(
       messenger, "hako/system", &flutter::StandardMethodCodec::GetInstance());
   channel_->SetMethodCallHandler([this](const flutter::MethodCall<EncodableValue>& call, Result result) {
@@ -466,6 +467,8 @@ void SystemChannel::HandleMethodCall(const flutter::MethodCall<EncodableValue>& 
   } else if (method == "stopReading") {
     StopReading();
     result->Success();
+  } else if (method == "setFullScreen") {
+    result->Success(EncodableValue(window_state_ != nullptr && window_state_->SetFullScreen(BoolArg(args, "on"))));
   } else {
     result->NotImplemented();
   }

@@ -493,7 +493,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with TickerProviderSt
   Widget _listTile(LibraryItem item, AppSettings settings) {
     final comic = item.comic;
     final badges = comicBadges(comic, settings);
-    return ListTile(
+    final tile = ListTile(
       selected: _selected.contains(comic.id),
       leading: SizedBox(
         width: 44,
@@ -523,6 +523,8 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with TickerProviderSt
       onTap: () => _open(comic),
       onLongPress: () => _toggle(comic.id),
     );
+    // 电脑上用鼠标右键代替长按。
+    return GestureDetector(onSecondaryTap: () => _toggle(comic.id), child: tile);
   }
 }
 
