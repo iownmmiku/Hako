@@ -7,11 +7,13 @@ import 'dart:ui' as ui;
 import 'package:flutter/services.dart' show BackgroundIsolateBinaryMessenger;
 
 import '../../core/platform/system_bridge.dart';
+import '../../core/platform/windows_image.dart';
 import 'reader_logic.dart';
 
-/// Android 交给系统区域解码器判断。其他平台只读到 PNG 的 IHDR 数据末尾。
-Future<bool> supportsReaderTiles(File file, int imageWidth) async {
+/// Android 交给系统区域解码器判断，Windows 先问系统解码器。其他情况只读到 PNG 的 IHDR 数据末尾。
+Future<bool> supportsReaderTiles(File file, int imageWidth, int imageHeight) async {
   if (SystemBridge.supported) return true;
+  if (Platform.isWindows && await _windowsSupports(file.path, imageWidth, imageHeight)) return true;
   final input = await file.open();
   try {
     return _supportsPngRegion(await input.read(29), imageWidth);
@@ -19,6 +21,10 @@ Future<bool> supportsReaderTiles(File file, int imageWidth) async {
     await input.close();
   }
 }
+
+/// 单独成函数，传给 isolate 的闭包只带这几个参数。
+Future<bool> _windowsSupports(String path, int width, int height) =>
+    Isolate.run(() => WindowsImage.open()?.supports(path, width, height) ?? false);
 
 bool _supportsPngRegion(Uint8List bytes, int imageWidth) {
   if (bytes.length < 29) return false;
@@ -49,6 +55,16 @@ Future<Uint8List> decodeTilePixels(String path, ReaderTileLayout layout, int ind
       );
       if (region != null) return region;
     }
+    final region = WindowsImage.open()?.readRegion(
+      path,
+      imageWidth: layout.imageWidth,
+      imageHeight: layout.imageHeight,
+      top: tile.sourceTop,
+      bottom: tile.sourceBottom,
+      width: layout.width,
+      height: height,
+    );
+    if (region != null) return region;
     return _pngRegion(path, layout.imageWidth, tile.sourceTop, tile.sourceBottom, layout.width, height);
   });
 }
@@ -70,7 +86,7 @@ Future<ui.Image> createTileImage(Uint8List pixels, int width, int height) async 
   }
 }
 
-/// 无 Android 区域解码器时，按扫描线读取非交错的 8 位 RGB/RGBA PNG。
+/// 没有系统区域解码器可用时，按扫描线读取非交错的 8 位 RGB/RGBA PNG。
 /// PNG 的行滤波依赖上一行，必须从头推到目标行，但只需保留两行和输出块。
 Future<Uint8List> _pngRegion(String path, int imageWidth, int top, int bottom, int width, int height) async {
   final bytes = File(path).readAsBytesSync();

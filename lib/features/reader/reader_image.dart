@@ -150,7 +150,7 @@ class _ReaderImageState extends State<_ReaderImageView> {
     try {
       descriptor = await ui.ImageDescriptor.encoded(buffer);
       var tiles = singleTextureOnly ? null : readerTilesFor(descriptor.width, descriptor.height, widthPx, fit: fit);
-      if (tiles != null && !await supportsReaderTiles(file, descriptor.width)) {
+      if (tiles != null && !await supportsReaderTiles(file, descriptor.width, descriptor.height)) {
         if (generation == _generation) _rememberFallback();
         tiles = null;
       }

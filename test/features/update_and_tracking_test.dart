@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hako/source/api/manga_source.dart';
 import 'package:hako/source/api/models.dart';
@@ -7,6 +9,27 @@ import 'package:hako/features/updates/update_service.dart';
 
 import '../support/fake_source.dart';
 import '../support/harness.dart';
+
+/// 三部作品的假源，每次拉详情都要等 [ready]，并记下同时在查几部。
+class _TimedSource extends FakeSource {
+  _TimedSource(String id, this.ready)
+    : super(
+        id: id,
+        details: <String, SourceComicDetails>{for (final c in <String>['c1', 'c2', 'c3']) c: sampleDetails(c, chapters: 2)},
+      );
+
+  final Future<void> ready;
+  int _running = 0;
+  int peak = 0;
+
+  @override
+  Future<SourceComicDetails> loadInfo(String comicId) async {
+    if (++_running > peak) peak = _running;
+    await ready;
+    _running--;
+    return super.loadInfo(comicId);
+  }
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -74,6 +97,43 @@ void main() {
       await checker.run(keys: <String>['fake/c1'], now: now);
       expect(source.calls.where((c) => c.startsWith('loadInfo')), <String>['loadInfo:c1']);
     });
+  });
+
+  test('检查更新：几个源同时查，同一个源一部接一部，慢的源不拖住别的源', () async {
+    final slow = Completer<void>();
+    final sources = <String, _TimedSource>{
+      for (final id in <String>['a', 'b', 'c', 'd', 'e'])
+        id: _TimedSource(id, id == 'a' ? slow.future : Future<void>.delayed(Duration.zero)),
+    };
+    for (final source in sources.values) {
+      for (final details in source.details.values) {
+        await h.library.saveDetails(source.id, details, favorite: true);
+      }
+      source.details['c1'] = sampleDetails('c1', chapters: 3);
+    }
+    final progress = <UpdateStatus>[];
+    final checker = UpdateChecker(
+      library: h.library,
+      activity: h.activity,
+      kv: h.db.sourceKvDao,
+      log: h.log,
+      openSource: (id) async => sources[id]!,
+      isSourceUsable: (_) async => true,
+    );
+    final running = checker.run(onProgress: progress.add);
+    // 源 a 一直不返回，其他四个源也能全部查完。
+    await waitFor(() => progress.isNotEmpty && progress.last.done == 12);
+    slow.complete();
+    final result = await running;
+    expect(result.total, 15);
+    expect(result.newChapters, 5);
+    expect(result.errors, isEmpty);
+    expect(sources.values.map((source) => source.peak), everyElement(1));
+    final done = progress.map((status) => status.done).toList();
+    expect(done, orderedEquals(done.toList()..sort()));
+    expect(progress.last.done, 15);
+    expect(progress.last.running, isFalse);
+    expect((await h.activity.watchUpdates().first).length, 5);
   });
 
   group('追踪', () {

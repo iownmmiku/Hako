@@ -122,6 +122,7 @@ class AppSettings {
     this.preloadPages = 4,
     this.skipReadChapters = false,
     this.webtoonSidePadding = 0,
+    this.webtoonMaxWidth = 900,
     this.confirmAtChapterEnd = true,
     this.proxyMode = ProxyModeSetting.system,
     this.proxyHost = '',
@@ -191,6 +192,9 @@ class AppSettings {
   final int preloadPages;
   final bool skipReadChapters;
   final int webtoonSidePadding;
+
+  /// 电脑版条漫的最大宽度（逻辑像素），0 表示不限。手机上不使用。
+  final int webtoonMaxWidth;
   final bool confirmAtChapterEnd;
 
   // —— 网络 ——
@@ -318,6 +322,7 @@ class AppSettings {
         json['webtoonSidePadding'],
         d.webtoonSidePadding,
       ),
+      webtoonMaxWidth: _int(json['webtoonMaxWidth'], d.webtoonMaxWidth),
       confirmAtChapterEnd: _bool(
         json['confirmAtChapterEnd'],
         d.confirmAtChapterEnd,
@@ -417,6 +422,7 @@ class AppSettings {
     'preloadPages': preloadPages,
     'skipReadChapters': skipReadChapters,
     'webtoonSidePadding': webtoonSidePadding,
+    'webtoonMaxWidth': webtoonMaxWidth,
     'confirmAtChapterEnd': confirmAtChapterEnd,
     'proxyMode': proxyMode.name,
     'proxyHost': proxyHost,
@@ -487,6 +493,7 @@ class AppSettings {
     int? preloadPages,
     bool? skipReadChapters,
     int? webtoonSidePadding,
+    int? webtoonMaxWidth,
     bool? confirmAtChapterEnd,
     ProxyModeSetting? proxyMode,
     String? proxyHost,
@@ -547,6 +554,7 @@ class AppSettings {
       preloadPages: preloadPages ?? this.preloadPages,
       skipReadChapters: skipReadChapters ?? this.skipReadChapters,
       webtoonSidePadding: webtoonSidePadding ?? this.webtoonSidePadding,
+      webtoonMaxWidth: webtoonMaxWidth ?? this.webtoonMaxWidth,
       confirmAtChapterEnd: confirmAtChapterEnd ?? this.confirmAtChapterEnd,
       proxyMode: proxyMode ?? this.proxyMode,
       proxyHost: proxyHost ?? this.proxyHost,

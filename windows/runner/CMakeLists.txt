@@ -8,6 +8,7 @@ project(runner LANGUAGES CXX)
 # Any new source files that you add to the application should be added here.
 add_executable(${BINARY_NAME} WIN32
   "flutter_window.cpp"
+  "image_region.cpp"
   "main.cpp"
   "system_channel.cpp"
   "window_state.cpp"
@@ -35,7 +36,9 @@ target_compile_definitions(${BINARY_NAME} PRIVATE "NOMINMAX")
 # Add dependency libraries and include directories. Add any application-specific
 # dependencies here.
 target_link_libraries(${BINARY_NAME} PRIVATE flutter flutter_wrapper_app)
-target_link_libraries(${BINARY_NAME} PRIVATE "dwmapi.lib" "winhttp.lib")
+target_link_libraries(${BINARY_NAME} PRIVATE "dwmapi.lib" "windowscodecs.lib" "winhttp.lib")
+# image_region.cpp 导出了给 dart:ffi 用的函数，不需要随之生成的导入库，免得混进发布目录。
+target_link_options(${BINARY_NAME} PRIVATE /NOIMPLIB /NOEXP)
 # 源文件里有中文字符串。
 target_compile_options(${BINARY_NAME} PRIVATE /utf-8)
 target_include_directories(${BINARY_NAME} PRIVATE "${CMAKE_SOURCE_DIR}")

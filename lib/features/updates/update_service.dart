@@ -7,6 +7,7 @@ import '../../core/database/daos/activity_dao.dart';
 import '../../core/database/daos/library_dao.dart';
 import '../../core/database/daos/source_kv_dao.dart';
 import '../../core/log/logger.dart';
+import '../../core/parallel.dart';
 import '../../source/api/manga_source.dart';
 import '../../source/providers.dart';
 import '../shared/error_view.dart';
@@ -19,7 +20,7 @@ class UpdateStatus {
   final int done;
   final int total;
 
-  /// 正在检查的漫画标题。
+  /// 最近开始检查的漫画标题。
   final String? current;
   final int newChapters;
 
@@ -27,7 +28,9 @@ class UpdateStatus {
   final List<String> errors;
 }
 
-/// 检查书架上漫画的新章节：逐个拉详情、和本地章节做差，新章节写进“更新”。
+/// 检查书架上漫画的新章节：拉详情、和本地章节做差，新章节写进“更新”。
+///
+/// 几个源同时查，慢的源不拖住别的源。同一个源仍一部接一部：源脚本本来就一次只执行一个调用。
 class UpdateChecker {
   UpdateChecker({
     required this.library,
@@ -40,6 +43,9 @@ class UpdateChecker {
 
   static const String kvOwner = '_app';
   static const String lastCheckKey = 'lastUpdateCheck';
+
+  /// 同时查几个源。
+  static const int _sourcesAtOnce = 6;
 
   final LibraryDao library;
   final ActivityDao activity;
@@ -70,16 +76,26 @@ class UpdateChecker {
         if (wanted == null || wanted.contains(item.comic.id)) item.comic,
     ];
     final usable = <String, bool>{};
-    final targets = <LibraryComic>[];
+    final bySource = <String, List<LibraryComic>>{};
     for (final comic in comics) {
-      if (usable[comic.sourceId] ??= await isSourceUsable(comic.sourceId)) targets.add(comic);
+      if (usable[comic.sourceId] ??= await isSourceUsable(comic.sourceId)) {
+        (bySource[comic.sourceId] ??= <LibraryComic>[]).add(comic);
+      }
     }
-    var status = UpdateStatus(running: true, total: targets.length);
-    onProgress?.call(status);
+    // 作品多的源先开始，免得最后只剩它一个在查。
+    final groups = bySource.values.toList()..sort((a, b) => b.length.compareTo(a.length));
+    final total = groups.fold<int>(0, (sum, group) => sum + group.length);
+    var done = 0;
     var found = 0;
+    String? current;
     final errors = <String>[];
-    for (final (index, comic) in targets.indexed) {
-      onProgress?.call(UpdateStatus(running: true, done: index, total: targets.length, current: comic.title, newChapters: found, errors: errors));
+    void report() => onProgress?.call(
+      UpdateStatus(running: true, done: done, total: total, current: current, newChapters: found, errors: errors),
+    );
+
+    Future<void> checkOne(LibraryComic comic) async {
+      current = comic.title;
+      report();
       try {
         final source = await openSource(comic.sourceId);
         final details = await source.loadInfo(comic.comicId);
@@ -104,11 +120,20 @@ class UpdateChecker {
         errors.add('${comic.title}：${describeError(error)}');
         log.w('update', '检查 ${comic.title} 失败', error);
       }
+      done++;
+      report();
     }
+
+    report();
+    await forEachParallel(groups, _sourcesAtOnce, (group) async {
+      for (final comic in group) {
+        await checkOne(comic);
+      }
+    });
     await kv.write(kvOwner, lastCheckKey, (now ?? DateTime.now()).toIso8601String());
-    status = UpdateStatus(done: targets.length, total: targets.length, newChapters: found, errors: errors);
+    final status = UpdateStatus(done: total, total: total, newChapters: found, errors: errors);
     onProgress?.call(status);
-    log.i('update', '检查更新完成：${targets.length} 部，新章节 $found 话，失败 ${errors.length} 部');
+    log.i('update', '检查更新完成：$total 部，新章节 $found 话，失败 ${errors.length} 部');
     return status;
   }
 }

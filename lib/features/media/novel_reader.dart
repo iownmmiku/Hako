@@ -10,7 +10,7 @@ class _NovelReader extends ConsumerStatefulWidget {
   ConsumerState<_NovelReader> createState() => _ReaderState();
 }
 
-class _ReaderState extends ConsumerState<_NovelReader> with WidgetsBindingObserver {
+class _ReaderState extends ConsumerState<_NovelReader> with WidgetsBindingObserver, SingleTickerProviderStateMixin {
   Timer? _checkpoint;
   Timer? _auto;
   bool _speaking = false;
@@ -190,6 +190,77 @@ class _ReaderState extends ConsumerState<_NovelReader> with WidgetsBindingObserv
     });
     _touch();
     _prefetch();
+  }
+
+  // ─── 键盘翻页 ───
+
+  /// 正文自己的焦点范围：点过正文、关掉菜单之后，按键仍然先交给这里。Tab 可以走出去到菜单上。
+  final _keys = FocusScopeNode(debugLabel: '小说正文', traversalEdgeBehavior: TraversalEdgeBehavior.parentScope);
+
+  /// 翻页模式里由 [_Pages] 交上来的翻页方法；已经在第一页还要往前时返回 false。
+  bool Function(int direction)? _turn;
+
+  /// 滚动模式按键滚动的动画。每一帧只加上新增的距离，不设绝对位置，中途接上下一章画面也不会跳。
+  late final AnimationController _glide;
+  double _glideDistance = 0;
+  double _glideDone = 0;
+
+  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
+    if (event is KeyUpEvent) return KeyEventResult.ignored;
+    final keyboard = HardwareKeyboard.instance;
+    final key = event.logicalKey;
+    final shift = keyboard.isShiftPressed;
+    // 组合键留给复制、扩选和系统，只认 Shift + 空格。
+    if (keyboard.isControlPressed || keyboard.isAltPressed || keyboard.isMetaPressed) return KeyEventResult.ignored;
+    if (shift && key != LogicalKeyboardKey.space) return KeyEventResult.ignored;
+    final (int direction, bool page) = switch (key) {
+      LogicalKeyboardKey.space => (shift ? -1 : 1, true),
+      LogicalKeyboardKey.pageDown || LogicalKeyboardKey.arrowRight => (1, true),
+      LogicalKeyboardKey.pageUp || LogicalKeyboardKey.arrowLeft => (-1, true),
+      LogicalKeyboardKey.arrowDown => (1, false),
+      LogicalKeyboardKey.arrowUp => (-1, false),
+      _ => (0, false),
+    };
+    if (direction == 0) return KeyEventResult.ignored;
+    _move(direction, page: page, repeat: event is KeyRepeatEvent);
+    return KeyEventResult.handled;
+  }
+
+  /// 往前（-1）或往后（1）翻一页；滚动模式下 [page] 为 false 时只滚三行。
+  void _move(int direction, {required bool page, required bool repeat}) {
+    if (_fetching || _restoring) return;
+    // 菜单开着时第一下只收起菜单：被它盖住的正文还没读到，不能直接翻过去。
+    if (_chrome) {
+      setState(() => _chrome = false);
+      return;
+    }
+    if (_mode != 0) {
+      if (_turn?.call(direction) ?? true) return;
+    } else {
+      if (!_scroll.hasClients) return;
+      final position = _scroll.position;
+      if (direction > 0 || !page || position.pixels > 0) {
+        // 翻一屏时重叠两行，方便接着读。
+        final line = MediaQuery.textScalerOf(context).scale(_size) * _line;
+        final distance = page ? math.max(line, position.viewportDimension - line * 2) : line * 3;
+        final rest = !repeat && _glide.isAnimating ? _glideDistance - _glideDone : 0.0;
+        _glideDistance = direction * distance + rest;
+        _glideDone = 0;
+        _glide.forward(from: 0);
+        return;
+      }
+    }
+    // 已经在本章开头：回到上一章的末尾。按住不放时停在这里，免得一路退过好几章。
+    if (!repeat && _chapter > 0) _go(_chapter - 1, 1);
+  }
+
+  void _glideTick() {
+    if (!_scroll.hasClients) return;
+    final done = _glideDistance * Curves.easeOut.transform(_glide.value);
+    final position = _scroll.position;
+    final target = (position.pixels + done - _glideDone).clamp(0.0, position.maxScrollExtent);
+    _glideDone = done;
+    if (target != position.pixels) position.jumpTo(target);
   }
 
   /// 换章也算一次阅读，「继续」和历史按最后读的时间排。
@@ -418,6 +489,7 @@ class _ReaderState extends ConsumerState<_NovelReader> with WidgetsBindingObserv
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _scroll.addListener(_scrolled);
+    _glide = AnimationController(vsync: this, duration: const Duration(milliseconds: 180))..addListener(_glideTick);
     _dao = ref.read(sourceKvDaoProvider);
     _load();
   }
@@ -486,6 +558,7 @@ class _ReaderState extends ConsumerState<_NovelReader> with WidgetsBindingObserv
   }
 
   void _restore() {
+    _glide.stop();
     if (_mode != 0) {
       _restoring = false;
       return;
@@ -565,6 +638,8 @@ class _ReaderState extends ConsumerState<_NovelReader> with WidgetsBindingObserv
     _checkpoint?.cancel();
     _save();
     _pauseTools();
+    _glide.dispose();
+    _keys.dispose();
     _scroll.dispose();
     super.dispose();
   }
@@ -638,45 +713,57 @@ class _ReaderState extends ConsumerState<_NovelReader> with WidgetsBindingObserv
     final content = _convert(_body).replaceAll('\n', '\n' * (1 + _spacing.round()));
     final chapterName = _online == null ? sections[_chapter] : _online![_chapter].name;
     void toggle() => setState(() => _chrome = !_chrome);
+    // 电脑窗口很宽时一行塞太多字不好读：正文最宽约 40 个字，居中。
+    final measure = isDesktop ? MediaQuery.textScalerOf(context).scale(_size) * 40 : double.infinity;
     final body = _mode != 0
         ? GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: toggle,
-            child: Padding(
+            child: _Pages(
+              key: ValueKey((_chapter, _mode, _script, _size, _line, _spacing, _font)),
+              text: content,
+              style: style,
               padding: EdgeInsets.fromLTRB(24, insets.top + 20, 24, insets.bottom + 28),
-              child: _Pages(
-                key: ValueKey((_chapter, _mode, _script, _size, _line, _spacing, _font)),
-                text: content,
-                style: style,
-                position: _fraction,
-                turn: _mode == 2,
-                changed: (v) {
-                  _fraction = v;
-                  _save();
-                },
-                // 最后一页后面多一页，翻过去直接进入下一章。
-                next: _chapter + 1 < sections.length ? _nameOf(_chapter + 1) : null,
-                onEnd: () => _go(_chapter + 1),
-              ),
+              maxWidth: measure,
+              position: _fraction,
+              turn: _mode == 2,
+              bind: (turn) => _turn = turn,
+              changed: (v) {
+                _fraction = v;
+                _save();
+              },
+              // 最后一页后面多一页，翻过去直接进入下一章。
+              next: _chapter + 1 < sections.length ? _nameOf(_chapter + 1) : null,
+              onEnd: () => _go(_chapter + 1),
             ),
           )
         : NotificationListener<ScrollEndNotification>(
             onNotification: (_) {
-              if (!_restoring && _auto == null) _save();
+              if (!_restoring && _auto == null && !_glide.isAnimating) _save();
               return false;
             },
-            child: SingleChildScrollView(
-              key: _viewKey,
-              controller: _scroll,
-              // 开头留出菜单栏的高度，刚打开时第一行不被菜单挡住。
-              padding: EdgeInsets.fromLTRB(24, insets.top + 72, 24, insets.bottom + 64),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  SelectableText(content, key: _currentKey, style: style, onTap: toggle),
-                  // 读到本章末尾直接接着读：后面接上预取好的下一章。
-                  KeyedSubtree(key: _tailKey, child: _tail(sections, style, look.ink, toggle)),
-                ],
+            // 正文两侧的空白也能点出菜单；点在正文上时由正文自己处理。
+            child: GestureDetector(
+              behavior: HitTestBehavior.translucent,
+              onTap: toggle,
+              child: SingleChildScrollView(
+                key: _viewKey,
+                controller: _scroll,
+                // 开头留出菜单栏的高度，刚打开时第一行不被菜单挡住。
+                padding: EdgeInsets.fromLTRB(24, insets.top + 72, 24, insets.bottom + 64),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: measure),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        SelectableText(content, key: _currentKey, style: style, onTap: toggle),
+                        // 读到本章末尾直接接着读：后面接上预取好的下一章。
+                        KeyedSubtree(key: _tailKey, child: _tail(sections, style, look.ink, toggle)),
+                      ],
+                    ),
+                  ),
+                ),
               ),
             ),
           );
@@ -694,7 +781,9 @@ class _ReaderState extends ConsumerState<_NovelReader> with WidgetsBindingObserv
       backgroundColor: look.paper,
       body: Stack(
         children: [
-          Positioned.fill(child: body),
+          Positioned.fill(
+            child: FocusScope(node: _keys, autofocus: true, onKeyEvent: _onKey, child: body),
+          ),
           if (_chrome)
             Positioned(
               left: 0,
@@ -996,16 +1085,26 @@ class _Pages extends StatefulWidget {
     super.key,
     required this.text,
     required this.style,
+    required this.padding,
+    required this.maxWidth,
     required this.position,
     required this.turn,
+    required this.bind,
     required this.changed,
     this.next,
     this.onEnd,
   });
   final String text;
   final TextStyle style;
+
+  /// 每页正文四周的留白；正文再宽也不超过 [maxWidth]，多出来的平分到两侧。
+  final EdgeInsets padding;
+  final double maxWidth;
   final double position;
   final bool turn;
+
+  /// 创建时把翻页方法交给阅读器，键盘翻页用：参数 1 往后、-1 往前，已经在第一页还要往前时返回 false。
+  final void Function(bool Function(int direction) turn) bind;
   final ValueChanged<double> changed;
 
   /// 下一章的标题；有下一章时最后一页后面多一页，翻到这页就调 [onEnd] 进入下一章。
@@ -1019,15 +1118,39 @@ class _PagesState extends State<_Pages> {
   PageController? controller;
   Size? size;
   List<String> pages = [];
+
+  /// 最近翻到的那一页从第几个字开始；还没翻过页时为空。窗口大小变了要重新分页，按它回到原来的地方。
+  int? _reading;
+
+  int _pageAt(int offset) {
+    var end = 0;
+    for (final (i, page) in pages.indexed) {
+      end += page.length;
+      if (offset < end) return i;
+    }
+    return pages.length - 1;
+  }
+
   // 电脑上用滚轮翻页。
-  late final WheelPager _wheel = WheelPager((direction) {
+  late final WheelPager _wheel = WheelPager(_turn);
+
+  bool _turn(int direction) {
     final pager = controller;
-    if (pager == null || !pager.hasClients) return;
+    if (pager == null || !pager.hasClients) return true;
+    if (direction < 0 && (pager.page ?? 0) <= 0) return false;
     const duration = Duration(milliseconds: 220);
     direction > 0
         ? pager.nextPage(duration: duration, curve: Curves.easeOut)
         : pager.previousPage(duration: duration, curve: Curves.easeOut);
-  });
+    return true;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    widget.bind(_turn);
+  }
+
   @override
   void dispose() {
     controller?.dispose();
@@ -1037,20 +1160,24 @@ class _PagesState extends State<_Pages> {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, c) {
-      if (size != c.biggest) {
-        size = c.biggest;
+      final padding = widget.padding;
+      final width = math.max(1.0, math.min(c.maxWidth - padding.horizontal, widget.maxWidth));
+      final height = math.max(1.0, c.maxHeight - padding.vertical);
+      final area = Size(width, height);
+      if (size != area) {
+        size = area;
         final painter = TextPainter(
           text: TextSpan(text: widget.text, style: widget.style),
           textScaler: MediaQuery.textScalerOf(context),
           textDirection: TextDirection.ltr,
-        )..layout(maxWidth: c.maxWidth);
+        )..layout(maxWidth: width);
         final lines = painter.computeLineMetrics();
         int start = 0;
         double top = 0;
         pages = [];
         for (final l in lines) {
           final bottom = l.baseline + l.descent;
-          if (bottom - top > c.maxHeight) {
+          if (bottom - top > height) {
             final at = painter.getPositionForOffset(Offset(0, l.baseline - l.ascent / 2)).offset;
             if (at > start) {
               pages.add(widget.text.substring(start, at));
@@ -1062,7 +1189,10 @@ class _PagesState extends State<_Pages> {
         pages.add(widget.text.substring(start));
         painter.dispose();
         final old = controller;
-        controller = PageController(initialPage: (widget.position * (pages.length - 1)).round());
+        final reading = _reading;
+        controller = PageController(
+          initialPage: reading == null ? (widget.position * (pages.length - 1)).round() : _pageAt(reading),
+        );
         if (old != null) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             old.dispose();
@@ -1073,6 +1203,8 @@ class _PagesState extends State<_Pages> {
       return Listener(
         onPointerSignal: isDesktop ? _wheel.handle : null,
         child: PageView.builder(
+          // 换了控制器就重建，否则会沿用旧的页码，不看 initialPage。
+          key: ObjectKey(controller),
           controller: controller,
           itemCount: pages.length + (next == null ? 0 : 1),
           onPageChanged: (i) {
@@ -1080,6 +1212,7 @@ class _PagesState extends State<_Pages> {
               widget.onEnd?.call();
               return;
             }
+            _reading = pages.take(i).fold<int>(0, (length, page) => length + page.length);
             widget.changed(i / (pages.length > 1 ? pages.length - 1 : 1));
           },
           itemBuilder: (context, i) {
@@ -1093,21 +1226,30 @@ class _PagesState extends State<_Pages> {
                 ),
               );
             }
+            Widget framed(Widget child) => Padding(
+              padding: padding,
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: SizedBox(width: width, height: height, child: child),
+              ),
+            );
             final text = SingleChildScrollView(child: Text(pages[i], style: widget.style));
-            if (!widget.turn) return text;
-            return AnimatedBuilder(
-              animation: controller!,
-              child: text,
-              builder: (_, child) {
-                final t = controller!.hasClients ? (controller!.page ?? i.toDouble()) - i : 0.0;
-                return Transform(
-                  alignment: Alignment.centerLeft,
-                  transform: Matrix4.identity()
-                    ..setEntry(3, 2, 0.001)
-                    ..rotateY(-t.clamp(0, 1) * 1.5),
-                  child: child,
-                );
-              },
+            if (!widget.turn) return framed(text);
+            return framed(
+              AnimatedBuilder(
+                animation: controller!,
+                child: text,
+                builder: (_, child) {
+                  final t = controller!.hasClients ? (controller!.page ?? i.toDouble()) - i : 0.0;
+                  return Transform(
+                    alignment: Alignment.centerLeft,
+                    transform: Matrix4.identity()
+                      ..setEntry(3, 2, 0.001)
+                      ..rotateY(-t.clamp(0, 1) * 1.5),
+                    child: child,
+                  );
+                },
+              ),
             );
           },
         ),

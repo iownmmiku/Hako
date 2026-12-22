@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:drift/drift.dart' show Value;
@@ -13,15 +14,22 @@ import '../support/harness.dart';
 
 /// 图片地址指向本地测试服务器的假源。
 class _ServerSource extends FakeSource {
-  _ServerSource(this.base) : super(details: <String, SourceComicDetails>{'c1': sampleDetails('c1', chapters: 2)}, pageCount: 3);
+  _ServerSource(this.base) : super(details: <String, SourceComicDetails>{'c1': sampleDetails('c1', chapters: 2)});
 
   final String base;
+
+  /// 每话有几页。
+  int pages = 3;
+
+  /// 给了就等它完成才返回页列表。
+  Completer<void>? pagesGate;
 
   @override
   Future<List<SourcePage>> loadPages(String comicId, String chapterId) async {
     await super.loadPages(comicId, chapterId);
+    await pagesGate?.future;
     return <SourcePage>[
-      for (var i = 0; i < pageCount; i++) SourcePage(index: i, url: '$base/$chapterId/$i.png'),
+      for (var i = 0; i < pages; i++) SourcePage(index: i, url: '$base/$chapterId/$i.png'),
     ];
   }
 }
@@ -37,15 +45,25 @@ void main() {
   final requests = <String>[];
   Completer<void>? gate;
 
+  /// 给了就由它决定某个请求等多久、返回什么状态码。
+  Future<int> Function(String path)? respond;
+  var inFlight = 0;
+  var peak = 0;
+
   setUp(() async {
     h = await Harness.create();
     requests.clear();
     gate = null;
+    respond = null;
+    inFlight = peak = 0;
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     unawaited(
       server.forEach((request) async {
         requests.add(request.uri.path);
+        if (++inFlight > peak) peak = inFlight;
         await gate?.future;
+        request.response.statusCode = await respond?.call(request.uri.path) ?? 200;
+        inFlight--;
         request.response.headers.contentType = ContentType('image', 'png');
         request.response.add(List<int>.filled(100, 7));
         await request.response.close();
@@ -102,6 +120,95 @@ void main() {
     await service.deleteComic(stored.single);
     expect((await comic()).$2.map((c) => c.downloadState), everyElement('none'));
     expect(await service.localPages('fake', 'c1', 'c1'), isNull);
+  });
+
+  test('几页同时下，每话最多 3 页，后面的页先下完也按页序保存', () async {
+    source.pages = 9;
+    // 每批里靠前的页反而最慢。图片限速每秒 12 张，延迟要明显长过这个间隔才会叠在一起。
+    respond = (path) async {
+      final page = int.parse(path.split('/').last.split('.').first);
+      await Future<void>.delayed(Duration(milliseconds: 400 - page % 3 * 110));
+      return 200;
+    };
+    final (row, chapters) = await comic();
+    await service.enqueue(row, chapters.take(1).toList());
+    await waitFor(queueEmpty);
+    expect(peak, 3);
+    final files = await service.localPages('fake', 'c1', 'c1');
+    expect(files!.map((f) => f.uri.pathSegments.last), <String>[for (var i = 1; i <= 9; i++) '000$i.png']);
+  });
+
+  test('同一个源的几话一起下时，加起来最多同时下 6 页', () async {
+    source.details['c1'] = sampleDetails('c1', chapters: 5);
+    await h.library.saveDetails('fake', source.details['c1']!);
+    await h.settings.update((s) => s.copyWith(downloadConcurrency: 5));
+    respond = (_) async {
+      await Future<void>.delayed(const Duration(milliseconds: 900));
+      return 200;
+    };
+    final (row, chapters) = await comic();
+    await service.enqueue(row, chapters);
+    await waitFor(queueEmpty);
+    expect(requests, hasLength(15));
+    expect(peak, 6);
+  });
+
+  test('有一页失败：进行中的几页照常存下，重试时只补没下到的', () async {
+    source.pages = 8;
+    respond = (path) async {
+      if (path.endsWith('/1.png')) return 404;
+      await Future<void>.delayed(const Duration(milliseconds: 80));
+      return 200;
+    };
+    final (row, chapters) = await comic();
+    await service.enqueue(row, chapters.take(1).toList());
+    await waitFor(() async => (await service.watchQueue().first).single.state == DownloadState.error);
+    expect(inFlight, 0);
+    final saved = requests.where((path) => !path.endsWith('/1.png')).toList();
+    expect(saved.length, lessThan(7));
+    final failed = (await service.watchQueue().first).single;
+    expect(failed.downloadedPages, saved.length);
+    expect(failed.downloadedBytes, saved.length * 100);
+
+    respond = null;
+    requests.clear();
+    await service.resume(failed.id);
+    await waitFor(queueEmpty);
+    expect(requests, hasLength(8 - saved.length));
+    expect(requests.toSet().intersection(saved.toSet()), isEmpty);
+    final files = await service.localPages('fake', 'c1', 'c1');
+    expect(files, hasLength(8));
+    // 续传时已有的页也要算进字节数。
+    final meta = jsonDecode(await File('${files!.first.parent.path}/${DownloadService.metaFile}').readAsString()) as Map;
+    expect(meta['bytes'], 800);
+  });
+
+  test('下到一半取消：几页同时在下也不留文件', () async {
+    source.pages = 12;
+    respond = (_) async {
+      await Future<void>.delayed(const Duration(milliseconds: 15));
+      return 200;
+    };
+    final (row, chapters) = await comic();
+    await service.enqueue(row, chapters.take(1).toList());
+    await waitFor(() => requests.length >= 5);
+    await service.cancel('fake/c1/c1');
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    expect(await queueEmpty(), isTrue);
+    expect(await h.paths.chapterDir(sourceId: 'fake', comicId: 'c1', chapterId: 'c1').exists(), isFalse);
+    expect((await h.library.chapter('fake/c1/c1'))!.downloadState, 'none');
+  });
+
+  test('还在取页列表时取消：之后建出来的目录也会删掉', () async {
+    source.pagesGate = Completer<void>();
+    final (row, chapters) = await comic();
+    await service.enqueue(row, chapters.take(1).toList());
+    await waitFor(() => source.calls.any((call) => call.startsWith('loadPages')));
+    await service.cancel('fake/c1/c1');
+    source.pagesGate!.complete();
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    expect(requests, isEmpty);
+    expect(await h.paths.chapterDir(sourceId: 'fake', comicId: 'c1', chapterId: 'c1').exists(), isFalse);
   });
 
   test('只能在官网看的章节不进下载队列', () async {

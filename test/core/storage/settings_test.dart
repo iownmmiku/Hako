@@ -26,6 +26,7 @@ void main() {
         readingMode: ReadingMode.rightToLeft,
         readerBrightness: 0.5,
         preloadPages: 9,
+        webtoonMaxWidth: 0,
         proxyMode: ProxyModeSetting.manual,
         proxyHost: '127.0.0.1',
         proxyPort: 7890,

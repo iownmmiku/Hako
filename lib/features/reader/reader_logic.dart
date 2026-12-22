@@ -201,6 +201,12 @@ int decodeWidthFor(int imageWidth, int imageHeight, int screenWidthPx, {int maxH
   return math.max(1, width);
 }
 
+/// 条漫每一侧的留白：至少占窗口宽度的 [percent]%，并让图片不超过 [maxWidth]（0 表示不限）。
+double webtoonSideInset(double width, int percent, int maxWidth) {
+  final inset = width * percent.clamp(0, 40) / 100;
+  return maxWidth <= 0 ? inset : math.max(inset, (width - maxWidth) / 2);
+}
+
 /// 阅读器里图片的摆放方式。
 enum ReaderImageFit {
   /// 整页放进可用区域（翻页模式的“适应屏幕”）。

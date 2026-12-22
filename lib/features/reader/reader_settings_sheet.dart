@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/providers.dart';
 import '../../core/storage/settings.dart';
 import '../library/library_providers.dart';
+import '../shared/desktop_input.dart';
 import 'reader_page.dart';
 
 /// 阅读设置的文字说明。
@@ -21,6 +22,10 @@ String orientationLabel(ReaderOrientation orientation) => switch (orientation) {
   ReaderOrientation.portrait => '竖屏',
   ReaderOrientation.landscape => '横屏',
 };
+
+String webtoonWidthLabel(int width) => width <= 0 ? '不限' : '$width';
+
+const int _webtoonUnlimited = 1700;
 
 String scaleLabel(ReaderScaleType type) => switch (type) {
   ReaderScaleType.fitScreen => '适应屏幕',
@@ -200,6 +205,23 @@ class _ReaderModeSettingsState extends ConsumerState<ReaderModeSettings> {
             onChanged: (value) => update((s) => s.copyWith(webtoonSidePadding: value.round())),
           ),
         ),
+        if (isDesktop)
+          ListTile(
+            title: Text('条漫最大宽度 ${webtoonWidthLabel(settings.webtoonMaxWidth)}'),
+            subtitle: Slider(
+              // 最右一格表示不限，存成 0。
+              value: (settings.webtoonMaxWidth <= 0 ? _webtoonUnlimited : settings.webtoonMaxWidth)
+                  .clamp(500, _webtoonUnlimited)
+                  .toDouble(),
+              min: 500,
+              max: _webtoonUnlimited.toDouble(),
+              divisions: (_webtoonUnlimited - 500) ~/ 100,
+              label: webtoonWidthLabel(settings.webtoonMaxWidth),
+              onChanged: (value) => update(
+                (s) => s.copyWith(webtoonMaxWidth: value.round() >= _webtoonUnlimited ? 0 : value.round()),
+              ),
+            ),
+          ),
       ],
     );
   }

@@ -13,10 +13,12 @@ import '../../core/database/daos/library_dao.dart';
 import '../../core/image/image_cache.dart';
 import '../../core/log/logger.dart';
 import '../../core/network/client.dart';
+import '../../core/parallel.dart';
 import '../../core/paths.dart';
 import '../../core/platform/system_bridge.dart';
 import '../../core/storage/settings_store.dart';
 import '../../source/api/manga_source.dart';
+import '../../source/api/models.dart';
 import '../../source/providers.dart';
 import '../comic/chapter_logic.dart';
 
@@ -48,7 +50,7 @@ class DownloadedComic {
 /// 下载队列：按顺序下载章节的全部图片到 `downloads/<源>/<漫画>/<章节>/`，
 /// 写一个 meta.json 记下文件列表。阅读器优先读这里的文件。
 ///
-/// 任务存在数据库里，应用重启后接着下；同时下载的章节数取自设置（1–5）。
+/// 任务存在数据库里，应用重启后接着下；同时下载的章节数取自设置（1–5），每话几页同时下。
 class DownloadService {
   DownloadService({
     required this.db,
@@ -62,6 +64,10 @@ class DownloadService {
   });
 
   static const String metaFile = 'meta.json';
+
+  /// 一话里同时下几页，以及同一个源的所有章节加起来最多同时下几页（和浏览器对单个站点的连接数相当）。
+  static const int _pagesPerChapter = 3;
+  static const int _pagesPerSource = 6;
 
   /// 取消下载时的原因：单个暂停的任务停在“已暂停”，其余（全部暂停、退出）回到排队。
   static const String _pauseOne = 'pause-one';
@@ -77,6 +83,9 @@ class DownloadService {
   final Future<MangaSource> Function(String sourceId) openSource;
 
   final Map<String, CancelToken> _running = <String, CancelToken>{};
+
+  /// 每个源的下载名额。
+  final Map<String, Slots> _slots = <String, Slots>{};
   bool _started = false;
   bool _disposed = false;
 
@@ -275,15 +284,20 @@ class DownloadService {
         limiterKey: '${task.sourceId}#images',
         requestsPerSecond: ImageCacheService.imageRequestsPerSecond,
       );
-      final names = <String>[];
+      final slots = _slots.putIfAbsent(task.sourceId, () => Slots(_pagesPerSource));
+      final existing = await _existingPages(dir);
+      final names = List<String>.filled(pages.length, '');
+      var done = 0;
       var bytes = 0;
-      for (final (index, original) in pages.indexed) {
+      Future<void> fetch(int index, SourcePage original) async {
         if (token.isCancelled) throw StateError('已取消');
         final stem = (index + 1).toString().padLeft(4, '0');
-        final existing = await _existingPage(dir, stem);
-        if (existing != null) {
-          names.add(p.basename(existing.path));
-          bytes += await existing.length();
+        final saved = existing[stem];
+        if (saved != null) {
+          names[index] = p.basename(saved.path);
+          // 先等到结果再累加：写成 bytes += await 会先取旧值，几页同时进行时少算。
+          final length = await saved.length();
+          bytes += length;
         } else {
           final page = spec.hasResolvePage ? await source.resolvePage(task.comicId, task.chapterId, original) : original;
           final response = await dio.get<List<int>>(
@@ -297,14 +311,19 @@ class DownloadService {
           final temp = File(p.join(dir.path, '$name.part'));
           await temp.writeAsBytes(data, flush: true);
           await temp.rename(p.join(dir.path, name));
-          names.add(name);
+          names[index] = name;
           bytes += data.length;
         }
-        await _update(
-          task.id,
-          DownloadTasksCompanion(downloadedPages: Value(index + 1), downloadedBytes: Value(bytes)),
-        );
+        done++;
+        await _update(task.id, DownloadTasksCompanion(downloadedPages: Value(done), downloadedBytes: Value(bytes)));
       }
+
+      // 出错或取消时也会等正在下的几页结束才往下走，之后重试或删目录不会和它们抢同一个文件。
+      await forEachParallel(
+        pages.indexed,
+        _pagesPerChapter,
+        (page) => slots.run(() => fetch(page.$1, page.$2)),
+      );
       await File(p.join(dir.path, metaFile)).writeAsString(
         jsonEncode(<String, Object?>{
           'sourceId': task.sourceId,
@@ -328,6 +347,9 @@ class DownloadService {
           final state = token.cancelError?.error == _pauseOne ? DownloadState.paused : DownloadState.queued;
           await _update(task.id, DownloadTasksCompanion(state: Value(state)));
           await library.setDownloadState(task.id, DownloadState.queued);
+        } else {
+          // 取消时删过一次目录，那时可能还有几页正在写，这里都停下来了再删干净。
+          await _deleteDir(dir);
         }
         return;
       }
@@ -350,15 +372,15 @@ class DownloadService {
     }
   }
 
-  static Future<File?> _existingPage(Directory dir, String stem) async {
-    if (!await dir.exists()) return null;
+  /// 上次已经下好的页，按不带扩展名的文件名索引；没下完的 .part 不算。
+  static Future<Map<String, File>> _existingPages(Directory dir) async {
+    final found = <String, File>{};
     await for (final entity in dir.list()) {
-      if (entity is File) {
-        final name = p.basename(entity.path);
-        if (name.startsWith('$stem.') && !name.endsWith('.part')) return entity;
+      if (entity is File && p.extension(entity.path) != '.part') {
+        found[p.basenameWithoutExtension(entity.path)] = entity;
       }
     }
-    return null;
+    return found;
   }
 
   // ─────────────── 存储占用 ───────────────

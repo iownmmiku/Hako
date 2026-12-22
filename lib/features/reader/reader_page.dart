@@ -619,7 +619,9 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with SingleTickerProvid
   Widget _buildContinuous(ReadingMode mode, AppSettings settings, Chapter chapter, ChapterPages pages) {
     final vertical = mode == ReadingMode.webtoon;
     final size = MediaQuery.sizeOf(context);
-    final sidePadding = vertical ? size.width * settings.webtoonSidePadding.clamp(0, 40) / 100 : 0.0;
+    final sidePadding = vertical
+        ? webtoonSideInset(size.width, settings.webtoonSidePadding, isDesktop ? settings.webtoonMaxWidth : 0)
+        : 0.0;
     final centerKey = ValueKey<String>('center-$_generation');
 
     Widget item(int index) {

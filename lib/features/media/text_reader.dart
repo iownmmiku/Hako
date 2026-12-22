@@ -8,6 +8,7 @@ import 'package:html/parser.dart';
 import 'package:xml/xml.dart';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart' show compute;

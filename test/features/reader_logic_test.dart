@@ -184,6 +184,16 @@ void main() {
     });
   });
 
+  test('条漫留白：电脑上限制最大宽度，百分比留白更大时按百分比', () {
+    // 手机和「不限」传 0，只看百分比。
+    expect(webtoonSideInset(400, 0, 0), 0);
+    expect(webtoonSideInset(400, 10, 0), 40);
+    expect(webtoonSideInset(1920, 0, 900), 510);
+    expect(webtoonSideInset(1920, 40, 900), 768);
+    // 窗口比上限窄时铺满。
+    expect(webtoonSideInset(800, 0, 900), 0);
+  });
+
   test('解码宽度：不超过屏幕，超长图的单纹理预览按上限缩', () {
     expect(decodeWidthFor(800, 1200, 1080), 800);
     expect(decodeWidthFor(2000, 3000, 1080), 1080);
